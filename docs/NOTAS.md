@@ -11,6 +11,10 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.87 — 02/12/2026
+- A cota de IA não fica mais parada depois de adiantar a data do Windows e voltar. Uma espera marcada com a data adiantada fazia a dock esperar até a data falsa chegar, sem atualizar; o GTerm e o ctop, que dividem a leitura com ela, ficavam parados junto.
+- Espera de mais de duas horas é ignorada, porque nenhuma espera pedida de verdade passa disso. A primeira leitura da dock depois que a data volta já solta o GTerm e o ctop também.
+
 ## 1.0.0.86 — 23/11/2026
 - O clique numa notificação da Segurança do Windows abre a Segurança do Windows, e não mais uma janela do Explorer. Vale para as outras notificações do próprio Windows: a dock abre o app que tem o nome delas.
 - Notificação do Windows sem app para abrir, como a do Windows Update, abre a Central de Notificações, com a notificação ainda lá para o clique de verdade.

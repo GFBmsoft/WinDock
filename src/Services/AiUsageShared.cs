@@ -61,9 +61,13 @@ internal sealed record AiUsageShared(DateTime Em, JsonObject? Dados, DateTime Pr
 
             if (JsonNode.Parse(texto) is not JsonObject estado) return null;
 
-            return new AiUsageShared(Data(estado["at"]) ?? DateTime.MinValue,
+            // Data que o relógio não alcança foi gravada com ele adiantado: em 01/12/2026 o PC foi
+            // a 01/01/2027 por 18 min, o GTerm gravou "tente de novo em janeiro" e ninguém mais
+            // perguntou. Leitura é do passado; espera, no máximo a maior que se aceita.
+            var agora = DateTime.Now;
+            return new AiUsageShared(Ate(Data(estado["at"]), agora.AddMinutes(1)),
                                      estado["data"] as JsonObject,
-                                     Data(estado["nextTry"]) ?? DateTime.MinValue,
+                                     Ate(Data(estado["nextTry"]), agora + AiUsageService.EsperaMaxima),
                                      Texto(estado["erro"]));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -117,6 +121,9 @@ internal sealed record AiUsageShared(DateTime Em, JsonObject? Dados, DateTime Pr
         DateTimeOffset.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var data)
             ? data.LocalDateTime
             : null;
+
+    private static DateTime Ate(DateTime? data, DateTime limite) =>
+        data is { } d && d <= limite ? d : DateTime.MinValue;
 
     private static string? Texto(JsonNode? no) =>
         no is JsonValue valor && valor.TryGetValue<string>(out var texto) && !string.IsNullOrWhiteSpace(texto)

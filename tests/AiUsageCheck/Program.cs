@@ -278,6 +278,34 @@ try
     Check("arquivo do ctop com BOM: a dock lê", CincoHoras(lido) == 27 && api.Pedidos == 0,
           $"5 horas = {CincoHoras(lido)}, {api.Pedidos} pedido(s)");
 
+    // ── o relógio do PC adiantado e desfeito ───────────────────
+    //
+    // O caso de 01/12/2026: o PC foi a 01/01/2027 por 18 min, o GTerm levou 401 nessa hora e
+    // gravou "tente de novo às 17:19" — de janeiro. Com o relógio de volta, a dock, o GTerm e o
+    // ctop pararam de perguntar.
+
+    Recomecar();
+    GravarComoGTerm(DateTime.Now.AddHours(-17), 18, proxima: DateTime.Now.AddDays(31), erro: "login vencido: abra o Claude");
+    (lido, _) = await Servico().LerAsync(perfil, consultar: true, default);
+    gravado = LerArquivo();
+    Check("espera marcada para daqui a um mês: a dock pergunta assim mesmo",
+          api.Pedidos == 1 && CincoHoras(lido) == 33 && lido.Erro is null,
+          $"{api.Pedidos} pedido(s), 5 horas = {CincoHoras(lido)}, erro = {lido.Erro ?? "(nada)"}");
+    Check("e o arquivo volta à hora de agora, o que solta o GTerm e o ctop",
+          Perto(Hora(gravado["nextTry"]), DateTime.Now) && gravado["erro"] is null, gravado.ToJsonString()[..60]);
+
+    Recomecar();
+    GravarComoGTerm(DateTime.Now.AddMinutes(-10), 18, proxima: DateTime.Now.AddMinutes(90));
+    (lido, _) = await Servico().LerAsync(perfil, consultar: true, default);
+    Check("espera longa que a API pode pedir (1h30): continua valendo",
+          api.Pedidos == 0 && CincoHoras(lido) == 18, $"{api.Pedidos} pedido(s), 5 horas = {CincoHoras(lido)}");
+
+    Recomecar();
+    GravarComoGTerm(DateTime.Now.AddDays(31), 60);
+    (lido, _) = await Servico().LerAsync(perfil, consultar: true, default);
+    Check("leitura datada de daqui a um mês não passa por recente: a dock pergunta",
+          api.Pedidos == 1 && CincoHoras(lido) == 33, $"{api.Pedidos} pedido(s), 5 horas = {CincoHoras(lido)}");
+
     // ── outros erros e outras contas ───────────────────────────
 
     Recomecar();

@@ -380,6 +380,12 @@ public sealed class AiUsageService
     private static readonly TimeSpan BackoffCurto = TimeSpan.FromMinutes(1);
 
     /// <summary>
+    /// A maior espera que se aceita: a do <c>Retry-After</c>. Prazo além disto foi marcado com o
+    /// relógio do PC adiantado e não vale (veja <see cref="AiUsageShared.Ler"/>).
+    /// </summary>
+    internal static readonly TimeSpan EsperaMaxima = TimeSpan.FromHours(2);
+
+    /// <summary>
     /// A leitura de uma conta: do arquivo comum quando alguém leu há pouco, da API quando é a
     /// vez da dock, e respeitando a espera depois de um erro — a nossa ou a de outro programa.
     ///
@@ -443,6 +449,11 @@ public sealed class AiUsageService
                                                                           bool consultar, CancellationToken cancel)
     {
         var agora = DateTime.Now;
+
+        // o relógio voltou (data do PC adiantada e desfeita, 01/12/2026): o que se marcou com ele
+        // adiantado ficaria valendo até a data errada chegar
+        if (estado.LidaEm > agora) estado.LidaEm = agora;
+        if (estado.EsperarAte > agora + EsperaMaxima) estado.EsperarAte = default;
 
         // A credencial vencida não espera os dez minutos da próxima pergunta. Ela vence de noite
         // (dura oito horas) e o Claude Code a renova no primeiro uso do dia: sem isto, a dock que
@@ -707,7 +718,7 @@ public sealed class AiUsageService
         var pedido = resposta.Headers.RetryAfter?.Delta
                      ?? (resposta.Headers.RetryAfter?.Date is { } quando ? quando - DateTimeOffset.Now : null);
 
-        return pedido is { } d && d > TimeSpan.Zero && d < TimeSpan.FromHours(2) ? d : null;
+        return pedido is { } d && d > TimeSpan.Zero && d < EsperaMaxima ? d : null;
     }
 
     /// <summary>Os medidores de uma resposta da API — a recém-chegada ou a do arquivo comum.</summary>

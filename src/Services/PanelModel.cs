@@ -2363,7 +2363,9 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
         };
         _aiTimer.Tick += (_, _) =>
         {
-            if (DateTime.Now - _aiAskedAt >= AiAskEvery) RefreshAiUsage();
+            // negativo é o relógio que voltou: a última pergunta ficou no futuro
+            var desde = DateTime.Now - _aiAskedAt;
+            if (desde >= AiAskEvery || desde < TimeSpan.Zero) RefreshAiUsage();
             else ReadAiShared();
         };
         _aiTimer.Start();
