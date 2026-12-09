@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Confere a conversa de uma ferramenta em segundo plano com a dock (ToolJob): as linhas
+    "##windock {json}" virando seções, resumo, detalhes, barra e pergunta; a resposta chegando à
+    entrada do script; a saída limpa das cores do terminal; o fim pelo código de saída; o cancelar.
+
+    Os scripts são de mentira, escritos numa pasta temporária e rodados pelo pwsh de verdade —
+    é o caminho do grun (09/12/2026) sem encerrar módulo nem copiar nada.
+
+    Roda com:  dotnet run  (a partir desta pasta)
+    Sai com código 1 se alguma conferência falhar.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- WPF por causa do Dispatcher e do Brush que o ToolJob usa -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WinDock.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- o arquivo de verdade, compilado aqui dentro, como nos outros testes; o Log é o stub do WingetCheck -->
+    <Compile Include="..\..\src\Services\ToolJob.cs" Link="ToolJob.cs" />
+    <Compile Include="..\WingetCheck\LogStub.cs" Link="LogStub.cs" />
+  </ItemGroup>
+
+</Project>

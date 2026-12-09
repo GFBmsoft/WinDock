@@ -259,7 +259,7 @@ public partial class SettingsWindow : Window
 
     private void OnToolLookChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ToolCommand.Glyph) or nameof(ToolCommand.Color)) SaveTools();
+        if (e.PropertyName is nameof(ToolCommand.Glyph) or nameof(ToolCommand.Color) or nameof(ToolCommand.Background)) SaveTools();
     }
 
     /// <summary>
@@ -276,7 +276,7 @@ public partial class SettingsWindow : Window
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Programa da ferramenta",
-            Filter = "Programas e consoles|*.exe;*.msc;*.cpl;*.bat;*.cmd;*.lnk|Todos os arquivos|*.*"
+            Filter = "Programas, consoles e scripts|*.exe;*.msc;*.cpl;*.bat;*.cmd;*.ps1;*.lnk|Todos os arquivos|*.*"
         };
         try
         {

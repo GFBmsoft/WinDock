@@ -338,14 +338,21 @@ public partial class PanelWindow : Window
     /// Uma notificação nova, com balão pedido pela origem. Com o cartão do sino aberto não há
     /// balão: a lista à vista já ganhou a linha.
     /// </summary>
-    private void ShowBalloon(NotificationItem item)
+    private void ShowBalloon(NotificationItem item) => ShowBalloon(item, null);
+
+    /// <summary>
+    /// O balão, com o que o clique faz. Sem <paramref name="open"/>, é notificação do Windows e o
+    /// clique leva a quem mandou; com ele, é aviso da própria dock (uma ferramenta em segundo
+    /// plano), e o texto aparece sempre: não é mensagem de ninguém.
+    /// </summary>
+    private void ShowBalloon(NotificationItem item, Action? open)
     {
-        if (NotificationsPopup.IsOpen) return;
+        if (NotificationsPopup.IsOpen && open is null) return;
 
         while (_balloons.Count >= MaxBalloons) _balloons[0].Close();
 
-        var balao = new NotificationBalloon(item, _config.NotificationPopupText, _config.NotificationPopupSeconds);
-        balao.Opened += b => OpenNotification(b.Item);
+        var balao = new NotificationBalloon(item, open is not null || _config.NotificationPopupText, _config.NotificationPopupSeconds);
+        balao.Opened += b => { if (open is not null) open(); else OpenNotification(b.Item); };
         balao.Closed += (_, _) => { _balloons.Remove(balao); StackBalloons(); };
         balao.SizeChanged += (_, _) => StackBalloons();
 
@@ -867,11 +874,25 @@ public partial class PanelWindow : Window
     /// <summary>
     /// Roda o comando da linha e fecha o cartão — quem clicou quer a ferramenta, não a lista. Se
     /// não abriu, o cartão fica, com o motivo embaixo: fechar calado era o que fazia parecer que
-    /// o clique não tinha pegado.
+    /// o clique não tinha pegado. A ferramenta em segundo plano também deixa o cartão aberto: é
+    /// nele que o andamento aparece.
     /// </summary>
     private void OnToolRun(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not PanelModel.ToolRow row) return;
+
+        if (row.Tool.RunsInBackground)
+        {
+            var falha = _model.StartJob(row);
+            _model.ToolsError = falha is null ? string.Empty : $"{row.Name}: {falha}";
+            if (falha is null && _model.Job is { } job)
+            {
+                job.Asked += ShowJobBalloon;
+                job.Ended += ShowJobBalloon;
+            }
+            IgnoreNextOutsideClick();   // o cartão cresce debaixo do cursor
+            return;
+        }
 
         if (ToolsService.Run(row.Tool) is { } erro)
         {
@@ -882,6 +903,68 @@ public partial class PanelWindow : Window
 
         _model.ToolsError = string.Empty;
         CloseAllPopups();
+    }
+
+    /// <summary>
+    /// A pergunta ou o fim de uma ferramenta em segundo plano, com o cartão fechado: um balão
+    /// embaixo do sino, e o clique nele abre o cartão. Com o cartão aberto, ele mesmo mostra.
+    /// </summary>
+    private void ShowJobBalloon(ToolJob job)
+    {
+        if (ToolsPopup.IsOpen) return;
+
+        var titulo = job.HasQuestion ? $"Esperando você: {job.Question}" : job.Status;
+        var item = new NotificationItem(0, job.Name, titulo, job.HasQuestion ? "" : job.Headline, DateTime.Now, null)
+        {
+            Glyph = job.Glyph,
+            GlyphFill = job.Fill
+        };
+        ShowBalloon(item, () =>
+        {
+            CloseOpenPanels();
+            _model.ToolsError = string.Empty;
+            ToolsPopup.IsOpen = true;
+            WatchOutsideClick();
+            IgnoreNextOutsideClick();   // o clique foi no balão, fora da barra
+        });
+    }
+
+    private void OnJobAnswer(object sender, RoutedEventArgs e)
+    {
+        _model.Job?.Answer();
+        IgnoreNextOutsideClick();
+    }
+
+    private void OnJobCancel(object sender, RoutedEventArgs e)
+    {
+        _model.Job?.Cancel();
+        IgnoreNextOutsideClick();
+    }
+
+    private void OnJobDismiss(object sender, RoutedEventArgs e)
+    {
+        _model.DismissJob();
+        IgnoreNextOutsideClick();
+    }
+
+    private void OnJobOutput(object sender, RoutedEventArgs e)
+    {
+        if (_model.Job is { } job) job.ShowOutput = !job.ShowOutput;
+        IgnoreNextOutsideClick();
+    }
+
+    private void OnJobSectionToggle(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is ToolJobSection secao) secao.Expanded = !secao.Expanded;
+        IgnoreNextOutsideClick();
+    }
+
+    /// <summary>A saída à vista acompanha o fim, como o terminal — também ao abrir, quando o texto já estava lá.</summary>
+    private void OnJobOutputChanged(object sender, TextChangedEventArgs e) => ((TextBox)sender).ScrollToEnd();
+
+    private void OnJobOutputShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true) Dispatcher.InvokeAsync(((TextBox)sender).ScrollToEnd, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>O lápis do cartão: as Configurações abertas já na lista de ferramentas.</summary>

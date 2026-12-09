@@ -436,8 +436,23 @@ public sealed class ToolCommand : IGlyphChoice
             Raise(nameof(Problem));
             Raise(nameof(LookGlyph));
             Raise(nameof(LookFill));
+            Raise(nameof(IsScript));
         }
     }
+
+    private bool _background;
+    /// <summary>
+    /// Roda sem janela e mostra o andamento no cartão da chave de boca (veja <see cref="ToolJob"/>).
+    /// Só vale para script: programa de janela não tem o que mostrar ali.
+    /// </summary>
+    public bool Background
+    {
+        get => _background;
+        set { if (_background == value) return; _background = value; Raise(nameof(Background)); }
+    }
+
+    [JsonIgnore] public bool IsScript => ToolsService.IsScript(Command);
+    [JsonIgnore] public bool RunsInBackground => Background && IsScript;
 
     private string _glyph = string.Empty;
     /// <summary>

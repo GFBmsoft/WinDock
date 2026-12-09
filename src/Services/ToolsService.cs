@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -57,6 +58,51 @@ public static class ToolsService
             Log.Write($"ferramenta {tool.Name} não abriu", ex);
             return ex.Message;
         }
+    }
+
+    /// <summary>Script que a dock sabe rodar sem janela (veja <see cref="ToolJob"/>).</summary>
+    public static bool IsScript(string? command)
+    {
+        var (file, _) = AppCatalog.Split(Environment.ExpandEnvironmentVariables((command ?? "").Trim()));
+        return Path.GetExtension(file).ToLowerInvariant() is ".ps1" or ".bat" or ".cmd";
+    }
+
+    /// <summary>
+    /// O processo de uma ferramenta em segundo plano: sem janela, com entrada e saídas na mão da
+    /// dock. O <c>.ps1</c> vai pelo pwsh, porque o shell o abriria no editor; <c>.bat</c> e
+    /// <c>.cmd</c> o Windows já roda pelo cmd. A pasta de trabalho é a do script, como no
+    /// <see cref="Run"/>. O <see cref="Problem"/> fica com quem chama, antes.
+    /// </summary>
+    public static ProcessStartInfo BackgroundStart(ToolCommand tool)
+    {
+        var (file, args) = AppCatalog.Split(Environment.ExpandEnvironmentVariables(tool.Command.Trim()));
+        var info = new ProcessStartInfo
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false),   // sem BOM: com ele, o primeiro "wq" chegaria ao script com três bytes a mais na frente
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            WorkingDirectory = Path.IsPathRooted(file) && File.Exists(file)
+                ? Path.GetDirectoryName(file)!
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+        };
+
+        if (Path.GetExtension(file).Equals(".ps1", StringComparison.OrdinalIgnoreCase))
+        {
+            info.FileName = Resolve("pwsh.exe") ?? Resolve("powershell.exe") ?? "powershell.exe";
+            info.Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{file}\" {args}".TrimEnd();
+        }
+        else
+        {
+            info.FileName = file;
+            info.Arguments = args;
+        }
+
+        return info;
     }
 
     /// <summary>

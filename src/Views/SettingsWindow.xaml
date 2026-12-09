@@ -1156,6 +1156,19 @@
                       <TextBlock Text="{Binding Problem}" Foreground="#FFFFB86C" FontSize="11"
                                  Margin="44,3,0,2" TextWrapping="Wrap"
                                  Visibility="{Binding Problem, Converter={StaticResource EmptyToCollapsed}}" />
+
+                      <!-- só para script (.ps1, .bat, .cmd): roda sem janela, com o andamento no cartão -->
+                      <Grid Margin="44,4,0,2" Visibility="{Binding IsScript, Converter={StaticResource BoolToVisible}}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource FluentCaption}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Text="Em segundo plano: roda sem janela e mostra o andamento no cartão da chave de boca. O script que escreve linhas ##windock ganha o resumo em seções e os botões das perguntas." />
+                        <CheckBox Grid.Column="1" Style="{StaticResource FluentToggle}" Margin="12,0,0,0"
+                                  AutomationProperties.Name="Em segundo plano"
+                                  IsChecked="{Binding Background, Mode=TwoWay}" />
+                      </Grid>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

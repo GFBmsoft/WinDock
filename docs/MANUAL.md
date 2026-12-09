@@ -374,6 +374,30 @@ traz os quatro de volta. A mesma opção desliga o botão.
 Os comandos saem com a mesma permissão da dock, que roda como administrador: o gerenciador de
 dispositivos e a limpeza de disco abrem sem pedir o UAC de novo.
 
+**Script em segundo plano.** Um comando que é script (`.ps1`, `.bat`, `.cmd`) ganha a opção
+**Em segundo plano** logo abaixo da linha. Ligada, o script roda sem janela (o `.ps1` pelo pwsh) e o
+andamento aparece no próprio cartão: o cartão fica aberto, a chave de boca fica **verde-água**
+enquanto ela roda e fica **âmbar** quando o script espera uma resposta. Com o cartão fechado, um balão
+embaixo do sino avisa da pergunta e do fim, e o clique nele reabre o cartão. **Ver saída** mostra
+tudo o que o script escreveu, sem as cores do terminal; **Cancelar** para o script onde ele estiver,
+como o `Ctrl+C`. Uma ferramenta em segundo plano por vez; o resultado fica no cartão até o **✕**.
+
+O script que só escreve texto mostra a última linha e, no fim, se deu certo pelo código de saída.
+O script que quer o resumo em seções escreve linhas `##windock` seguidas de um JSON de uma linha:
+
+| Linha | O que aparece |
+|---|---|
+| `{"t":"secao","titulo":"Repositório"}` | uma seção nova |
+| `{"t":"resumo","texto":"2 Commits Novos","estado":"ok"}` | a frase da seção, sempre à vista |
+| `{"t":"linha","texto":"Financ\\Financ.exe","info":"Encerrado","estado":"ok"}` | um detalhe, atrás da seta da seção |
+| `{"t":"progresso","texto":"Comparando","atual":200,"total":3400}` | a barra da seção |
+| `{"t":"pergunta","texto":"Copiar para o teste","resposta":"wq"}` | um botão; o clique manda a resposta para o script, como se digitada |
+
+O estado é `ok` (✓ verde), `erro` (✗ vermelho, e o detalhe abre sozinho), `aviso` (! âmbar) ou
+`nota` (cinza). A saída precisa estar em UTF-8. O `git_update.ps1` do `grun` fala assim com
+`-Dock`: o comando da ferramenta é `D:\Sistemas\Bmsoft_Teste\git_update.ps1 -Dock`, e os dois `wq`
+viram os botões **Copiar para o Bmsoft_Teste** e **Abrir o master.exe**.
+
 #### CPU, memória e rede
 
 ![O cartão de sistema](img/card-sistema.png)

@@ -590,6 +590,73 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public string ToolsError { get => _toolsError; set => Set(ref _toolsError, value); }
 
+    private ToolJob? _job;
+    /// <summary>
+    /// A ferramenta em segundo plano no cartão: rodando, ou o resultado da última até a pessoa
+    /// tirá-lo dali.
+    /// </summary>
+    // atalho: uma por vez; evoluir quando duas ferramentas em segundo plano precisarem rodar juntas
+    public ToolJob? Job
+    {
+        get => _job;
+        private set
+        {
+            if (_job == value) return;
+            if (_job is not null) _job.PropertyChanged -= OnJobChanged;
+            _job = value;
+            if (_job is not null) _job.PropertyChanged += OnJobChanged;
+            OnChanged(nameof(Job));
+            OnChanged(nameof(HasJob));
+            OnChanged(nameof(ToolsFill));
+            OnChanged(nameof(ToolsTooltip));
+        }
+    }
+
+    public bool HasJob => _job is not null;
+
+    private static readonly Brush ToolsIdleFill = Frozen(Color.FromRgb(0xF2, 0xF2, 0xF2));
+    private static readonly Brush ToolsAskingFill = Frozen(Color.FromRgb(0xFF, 0xC8, 0x57));
+    private static readonly Brush ToolsRunningFill = Frozen(Color.FromRgb(0x4F, 0xD1, 0xC5));
+
+    /// <summary>
+    /// A chave de boca verde-água enquanto a ferramenta roda, e âmbar quando ela espera um
+    /// clique: com o cartão fechado, é o que diz que há algo andando ali. Não é a cor da
+    /// ferramenta porque a de um script sem desenho escolhido é o cinza, quase o branco de sempre.
+    /// </summary>
+    public Brush ToolsFill => _job is { Running: true } j
+        ? (j.HasQuestion ? ToolsAskingFill : ToolsRunningFill)
+        : ToolsIdleFill;
+
+    public string ToolsTooltip => _job is { Running: true } j ? $"Ferramentas · {j.Name}: {j.Status}" : "Ferramentas";
+
+    private void OnJobChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ToolJob.Running) or nameof(ToolJob.HasQuestion) or nameof(ToolJob.Status))
+        {
+            OnChanged(nameof(ToolsFill));
+            OnChanged(nameof(ToolsTooltip));
+        }
+    }
+
+    /// <summary>Liga a ferramenta em segundo plano; devolve o motivo quando não dá.</summary>
+    public string? StartJob(ToolRow row)
+    {
+        if (_job is { Running: true } atual) return $"{atual.Name} ainda está rodando.";
+        if (ToolsService.Problem(row.Tool.Command) is { } problema) return problema;
+
+        var job = new ToolJob(row.Name, row.Glyph, row.Fill, _dispatcher);
+        if (job.Start(ToolsService.BackgroundStart(row.Tool)) is { } erro) return erro;
+
+        Job = job;
+        return null;
+    }
+
+    /// <summary>O ✕ do resultado: a ferramenta que já terminou sai do cartão.</summary>
+    public void DismissJob()
+    {
+        if (_job is { Running: false }) Job = null;
+    }
+
     // ── o canto esquerdo: busca e locais ─────────────────────
 
     /// <summary>A lupa — veja <c>DockConfig.PanelSearch</c>.</summary>

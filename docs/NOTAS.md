@@ -11,6 +11,11 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.88 — 09/12/2026
+- Ferramentas em segundo plano: um script da chave de boca (.ps1, .bat ou .cmd) pode rodar sem janela, com o andamento resumido no próprio cartão. Ligue "Em segundo plano" abaixo do comando, em Configurações › Itens da barra › Ferramentas.
+- O script que escreve linhas ##windock ganha seções com resumo, detalhes, barra de progresso e botões no lugar das perguntas do terminal; o grun (git_update.ps1 -Dock) já fala assim, e os dois "wq" viraram "Copiar para o Bmsoft_Teste" e "Abrir o master.exe".
+- Enquanto a ferramenta roda, a chave de boca fica verde-água, e âmbar quando ela espera você. Com o cartão fechado, um balão avisa da pergunta e do fim. "Ver saída" mostra o texto inteiro, e "Cancelar" para o script como o Ctrl+C.
+
 ## 1.0.0.87 — 02/12/2026
 - A cota de IA não fica mais parada depois de adiantar a data do Windows e voltar. Uma espera marcada com a data adiantada fazia a dock esperar até a data falsa chegar, sem atualizar; o GTerm e o ctop, que dividem a leitura com ela, ficavam parados junto.
 - Espera de mais de duas horas é ignorada, porque nenhuma espera pedida de verdade passa disso. A primeira leitura da dock depois que a data volta já solta o GTerm e o ctop também.
