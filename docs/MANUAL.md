@@ -380,7 +380,9 @@ andamento aparece no próprio cartão: o cartão fica aberto, a chave de boca fi
 enquanto ela roda e fica **âmbar** quando o script espera uma resposta. Com o cartão fechado, um balão
 embaixo do sino avisa da pergunta e do fim, e o clique nele reabre o cartão. **Ver saída** mostra
 tudo o que o script escreveu, sem as cores do terminal; **Cancelar** para o script onde ele estiver,
-como o `Ctrl+C`. Uma ferramenta em segundo plano por vez; o resultado fica no cartão até o **✕**.
+como o `Ctrl+C`. Quando o script termina bem, o cartão se fecha sozinho; com erro, ou cancelado,
+ele fica aberto, com o motivo à vista. Uma ferramenta em segundo plano por vez; o resultado fica no
+cartão até o **✕**, também depois de ele se fechar.
 
 O script que só escreve texto mostra a última linha e, no fim, se deu certo pelo código de saída.
 O script que quer o resumo em seções escreve linhas `##windock` seguidas de um JSON de uma linha:

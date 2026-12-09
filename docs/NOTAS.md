@@ -11,6 +11,9 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.89 — 09/12/2026
+- Ferramenta em segundo plano que termina bem fecha o cartão da chave de boca sozinha, sem ficar por cima do que ela abriu. Com erro, ou cancelada, o cartão fica aberto com o motivo à vista; o resultado continua lá até o ✕.
+
 ## 1.0.0.88 — 09/12/2026
 - Ferramentas em segundo plano: um script da chave de boca (.ps1, .bat ou .cmd) pode rodar sem janela, com o andamento resumido no próprio cartão. Ligue "Em segundo plano" abaixo do comando, em Configurações › Itens da barra › Ferramentas.
 - O script que escreve linhas ##windock ganha seções com resumo, detalhes, barra de progresso e botões no lugar das perguntas do terminal; o grun (git_update.ps1 -Dock) já fala assim, e os dois "wq" viraram "Copiar para o Bmsoft_Teste" e "Abrir o master.exe".

@@ -889,6 +889,7 @@ public partial class PanelWindow : Window
             {
                 job.Asked += ShowJobBalloon;
                 job.Ended += ShowJobBalloon;
+                job.Ended += CloseToolsIfSucceeded;   // depois do balão: com o cartão aberto, o balão não sai
             }
             IgnoreNextOutsideClick();   // o cartão cresce debaixo do cursor
             return;
@@ -927,6 +928,17 @@ public partial class PanelWindow : Window
             WatchOutsideClick();
             IgnoreNextOutsideClick();   // o clique foi no balão, fora da barra
         });
+    }
+
+    /// <summary>
+    /// Terminou bem: o cartão sai da frente (pedido de 09/12, o master.exe abre embaixo dele). Com
+    /// erro ou cancelado ele fica, que o motivo está ali; o resultado segue no cartão até o ✕.
+    /// </summary>
+    private void CloseToolsIfSucceeded(ToolJob job)
+    {
+        if (!job.Succeeded || !ToolsPopup.IsOpen) return;
+        Log.Trace($"ferramenta {job.Name} concluída: fechando o cartão");
+        ToolsPopup.IsOpen = false;
     }
 
     private void OnJobAnswer(object sender, RoutedEventArgs e)

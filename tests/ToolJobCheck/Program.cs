@@ -27,6 +27,7 @@ internal static class Program
         {
             Contrato(pasta);
             SemContrato(pasta);
+            Concluido(pasta);
             Cancelar(pasta);
         }
         finally
@@ -91,6 +92,7 @@ internal static class Program
         Check("resumo de erro em vermelho", repo.SummaryFill == "#FFFF6B6B" && repo.Summary == "2 copiados · 1 erro");
         Check("o resumo tira a barra", !repo.HasProgress);
         Check("a frase do balão é o último resumo", job.Headline == "2 copiados · 1 erro", job.Headline);
+        Check("saiu com 0, mas com erro: o cartão não fecha", !job.Succeeded);
 
         var saida = job.Output;
         Check("a saída vem sem as cores do terminal", saida.Contains("colorido") && !saida.Contains('\u001b'));
@@ -120,6 +122,28 @@ internal static class Program
         Check("sem contrato: mostra a última linha", job.ShowLastLine && job.LastLine == "última linha", job.LastLine);
         Check("sem contrato: nenhuma seção", job.Sections.Count == 0);
         Check("sem contrato: o fim avisa uma vez", fim == 1, fim.ToString());
+        Check("sem contrato: código 2 não fecha o cartão", !job.Succeeded);
+    }
+
+    // ── terminou bem: o cartão fecha sozinho, e aviso não segura ──
+
+    private static void Concluido(string pasta)
+    {
+        var script = Escreve(pasta, "concluido.ps1", """
+            Write-Host '##windock {"t":"secao","titulo":"Cópia"}'
+            Write-Host '##windock {"t":"linha","texto":"Sem Excluir.txt","estado":"aviso"}'
+            Write-Host '##windock {"t":"resumo","texto":"12 copiados","estado":"ok"}'
+            Write-Host 'texto com a palavra erro fora do contrato'
+            exit 0
+            """);
+
+        var job = Novo();
+        var fechou = false;
+        job.Ended += j => fechou = j.Succeeded;
+
+        Check("concluído: liga", job.Start(Pwsh(script)) is null);
+        Check("concluído: termina", Espera(() => !job.Running, 20_000));
+        Check("concluído: o cartão fecha (aviso não segura)", fechou && job.Status.StartsWith("Concluído"), job.Status);
     }
 
     // ── o Ctrl+C do cartão: o script parado no meio, sem contar como falha ──
@@ -139,6 +163,7 @@ internal static class Program
         job.Cancel();
         Check("cancelar: para em até 5 s", Espera(() => !job.Running, 5_000), $"{relogio.ElapsedMilliseconds} ms");
         Check("cancelar: não conta como falha", !job.Failed && job.Status == "Cancelado", job.Status);
+        Check("cancelar: o cartão fica, com o Cancelado à vista", !job.Succeeded);
     }
 
     // ── utilidades ──

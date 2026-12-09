@@ -76,6 +76,13 @@ public sealed class ToolJob : INotifyPropertyChanged
     private bool _failed;
     public bool Failed { get => _failed; private set => Set(ref _failed, value); }
 
+    private bool _sawError;
+    /// <summary>
+    /// Saiu com 0, sem cancelar e sem nenhum resumo ou linha de erro: o cartão pode fechar sozinho.
+    /// O código não basta: o grun sai com 0 mesmo com erro de cópia.
+    /// </summary>
+    public bool Succeeded { get; private set; }
+
     private string _status = string.Empty;
     /// <summary>"Rodando…", "Esperando você", "Concluído às 10:12", "Falhou · código 1", "Cancelado".</summary>
     public string Status
@@ -252,6 +259,7 @@ public sealed class ToolJob : INotifyPropertyChanged
                 default:
                     return false;
             }
+            if (S("estado") == "erro") _sawError = true;
             return true;
         }
         catch (JsonException)
@@ -277,6 +285,7 @@ public sealed class ToolJob : INotifyPropertyChanged
         foreach (var s in Sections) s.SetProgress("", 0, 0);
 
         Failed = !_cancelled && codigo != 0;
+        Succeeded = !_cancelled && codigo == 0 && !_sawError;
         Status = _cancelled ? "Cancelado"
                : codigo == 0 ? $"Concluído às {DateTime.Now:HH:mm}"
                : $"Falhou · código {codigo}";
