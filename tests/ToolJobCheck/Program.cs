@@ -92,7 +92,7 @@ internal static class Program
         Check("resumo de erro em vermelho", repo.SummaryFill == "#FFFF6B6B" && repo.Summary == "2 copiados · 1 erro");
         Check("o resumo tira a barra", !repo.HasProgress);
         Check("a frase do balão é o último resumo", job.Headline == "2 copiados · 1 erro", job.Headline);
-        Check("saiu com 0, mas com erro: o cartão não fecha", !job.Succeeded);
+        Check("saiu com 0, mas com erro: o resultado fica para ser visto", !job.Clean);
 
         var saida = job.Output;
         Check("a saída vem sem as cores do terminal", saida.Contains("colorido") && !saida.Contains('\u001b'));
@@ -122,10 +122,10 @@ internal static class Program
         Check("sem contrato: mostra a última linha", job.ShowLastLine && job.LastLine == "última linha", job.LastLine);
         Check("sem contrato: nenhuma seção", job.Sections.Count == 0);
         Check("sem contrato: o fim avisa uma vez", fim == 1, fim.ToString());
-        Check("sem contrato: código 2 não fecha o cartão", !job.Succeeded);
+        Check("sem contrato: código 2 fica para ser visto", !job.Clean);
     }
 
-    // ── terminou bem: o cartão fecha sozinho, e aviso não segura ──
+    // ── terminou bem: o resultado sai do cartão, e aviso não segura ──
 
     private static void Concluido(string pasta)
     {
@@ -138,12 +138,12 @@ internal static class Program
             """);
 
         var job = Novo();
-        var fechou = false;
-        job.Ended += j => fechou = j.Succeeded;
+        var saiu = false;
+        job.Ended += j => saiu = j.Clean;
 
         Check("concluído: liga", job.Start(Pwsh(script)) is null);
         Check("concluído: termina", Espera(() => !job.Running, 20_000));
-        Check("concluído: o cartão fecha (aviso não segura)", fechou && job.Status.StartsWith("Concluído"), job.Status);
+        Check("concluído: o resultado sai (aviso não segura)", saiu && job.Status.StartsWith("Concluído"), job.Status);
     }
 
     // ── o Ctrl+C do cartão: o script parado no meio, sem contar como falha ──
@@ -163,7 +163,7 @@ internal static class Program
         job.Cancel();
         Check("cancelar: para em até 5 s", Espera(() => !job.Running, 5_000), $"{relogio.ElapsedMilliseconds} ms");
         Check("cancelar: não conta como falha", !job.Failed && job.Status == "Cancelado", job.Status);
-        Check("cancelar: o cartão fica, com o Cancelado à vista", !job.Succeeded);
+        Check("cancelar: o resultado sai do cartão", job.Clean);
     }
 
     // ── utilidades ──

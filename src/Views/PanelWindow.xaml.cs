@@ -889,7 +889,7 @@ public partial class PanelWindow : Window
             {
                 job.Asked += ShowJobBalloon;
                 job.Ended += ShowJobBalloon;
-                job.Ended += CloseToolsIfSucceeded;   // depois do balão: com o cartão aberto, o balão não sai
+                job.Ended += DismissJobIfClean;   // depois do balão: com o cartão aberto, o balão não sai
             }
             IgnoreNextOutsideClick();   // o cartão cresce debaixo do cursor
             return;
@@ -920,7 +920,8 @@ public partial class PanelWindow : Window
             Glyph = job.Glyph,
             GlyphFill = job.Fill
         };
-        ShowBalloon(item, () =>
+        // terminou limpo: o resultado já saiu do cartão, e o clique só apaga o balão
+        ShowBalloon(item, job is { Running: false, Clean: true } ? () => { } : () =>
         {
             CloseOpenPanels();
             _model.ToolsError = string.Empty;
@@ -931,15 +932,20 @@ public partial class PanelWindow : Window
     }
 
     /// <summary>
-    /// Terminou bem: o cartão sai da frente (pedido de 09/12, o master.exe abre embaixo dele). Com
-    /// erro ou cancelado ele fica, que o motivo está ali; o resultado segue no cartão até o ✕.
+    /// Terminou bem, ou foi cancelado: o resultado sai do cartão e o cartão fecha (pedido de 09/12:
+    /// reabrir a chave de boca não deve trazer o git de antes). Com erro ele fica até o cartão
+    /// fechar uma vez, pelo <see cref="OnToolsClosed"/>: o motivo precisa ser visto.
     /// </summary>
-    private void CloseToolsIfSucceeded(ToolJob job)
+    private void DismissJobIfClean(ToolJob job)
     {
-        if (!job.Succeeded || !ToolsPopup.IsOpen) return;
-        Log.Trace($"ferramenta {job.Name} concluída: fechando o cartão");
+        if (!job.Clean) return;
+        Log.Trace($"ferramenta {job.Name}: {job.Status}, tirando do cartão");
         ToolsPopup.IsOpen = false;
+        _model.DismissJob();
     }
+
+    /// <summary>O cartão fechou: o resultado de uma ferramenta que já terminou sai junto; a que roda fica.</summary>
+    private void OnToolsClosed(object? sender, EventArgs e) => _model.DismissJob();
 
     private void OnJobAnswer(object sender, RoutedEventArgs e)
     {

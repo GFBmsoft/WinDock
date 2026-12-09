@@ -11,6 +11,9 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.90 — 09/12/2026
+- O resultado de uma ferramenta em segundo plano não fica mais no cartão da chave de boca depois que ela termina bem ou é cancelada: o cartão fecha e, reaberto, mostra só a lista. Com erro, o resultado fica até o cartão ser fechado uma vez, para o motivo ser visto.
+
 ## 1.0.0.89 — 09/12/2026
 - Ferramenta em segundo plano que termina bem fecha o cartão da chave de boca sozinha, sem ficar por cima do que ela abriu. Com erro, ou cancelada, o cartão fica aberto com o motivo à vista; o resultado continua lá até o ✕.
 

@@ -1718,7 +1718,7 @@
            Apertado de propósito — 12 px e linhas de 26 px, a metade do respiro dos outros
            cartões: é uma lista de atalhos, lida de relance, e cresce com o gosto de quem a
            monta. Nos ícones compactos ele ainda encolhe a 90%, como o calendário. -->
-      <Popup x:Name="ToolsPopup" PlacementTarget="{Binding ElementName=ToolsButton}"
+      <Popup x:Name="ToolsPopup" PlacementTarget="{Binding ElementName=ToolsButton}" Closed="OnToolsClosed"
              Placement="Bottom" VerticalOffset="6" HorizontalOffset="-8"
              StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
         <Border Background="#F7242424" BorderBrush="#2EFFFFFF" BorderThickness="1"
