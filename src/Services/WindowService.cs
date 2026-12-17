@@ -449,10 +449,11 @@ public static class WindowService
     ///
     /// Mata-se o processo, e não a janela: um app travado é justamente o que não processa
     /// mensagem nenhuma, então mandar <c>WM_CLOSE</c> de novo não adiantaria. Várias janelas
-    /// do mesmo programa costumam ser um processo só — daí o <see cref="Kill(nint)"/> devolver
+    /// do mesmo programa costumam ser um processo só — daí o <see cref="Kill"/> devolver
     /// o identificador de quem morreu, para quem chama não tentar matá-lo duas vezes.
     /// </summary>
-    public static uint Kill(nint hWnd)
+    /// <param name="andChildren">Falso poupa os programas que ele abriu.</param>
+    public static uint Kill(nint hWnd, bool andChildren = true)
     {
         GetWindowThreadProcessId(hWnd, out var pid);
         if (pid == 0 || pid == Environment.ProcessId) return 0;
@@ -461,7 +462,7 @@ public static class WindowService
         {
             using var process = System.Diagnostics.Process.GetProcessById((int)pid);
             var name = process.ProcessName;
-            process.Kill(entireProcessTree: true);
+            process.Kill(entireProcessTree: andChildren);
             Log.Write($"processo encerrado à força: {name} (pid {pid})");
             return pid;
         }

@@ -721,6 +721,13 @@ public sealed class DockConfig : INotifyPropertyChanged
     /// </summary>
     public bool PanelTray { get => _panelTray; set => Set(ref _panelTray, value); }
 
+    private bool _trayDirect = true;
+    /// <summary>
+    /// Receber os ícones da bandeja direto dos programas (<c>TrayHost</c>). Desligado, a dock volta a
+    /// lê-los e acioná-los pelo painel de ícones ocultos do Windows (<c>TrayService</c>).
+    /// </summary>
+    public bool TrayDirect { get => _trayDirect; set => Set(ref _trayDirect, value); }
+
     // "aberto ou recolhido" nao mora aqui de proposito: a bandeja comeca sempre recolhida,
     // entao o estado e da sessao e vive no PanelModel. Guarda-lo faria a barra do Windows
     // piscar todo logon so para preencher uma area que talvez ninguem va olhar.
@@ -1513,7 +1520,7 @@ public sealed class DockConfig : INotifyPropertyChanged
         PanelBackground = d.PanelBackground; PanelOpacity = d.PanelOpacity;
         PanelCenterClock = d.PanelCenterClock;
         CalendarDoneRetentionDays = d.CalendarDoneRetentionDays;
-        PanelTray = d.PanelTray; PanelAppVolume = d.PanelAppVolume; PanelMedia = d.PanelMedia;
+        PanelTray = d.PanelTray; TrayDirect = d.TrayDirect; PanelAppVolume = d.PanelAppVolume; PanelMedia = d.PanelMedia;
         PanelBrightness = d.PanelBrightness; PanelAiUsage = d.PanelAiUsage;
         PanelKeyboard = d.PanelKeyboard;
         PanelUpdates = d.PanelUpdates;

@@ -72,7 +72,7 @@ public sealed class ShellPopupGuard : IDisposable
 
     private void Rehook()
     {
-        var barra = FindWindow("Shell_TrayWnd", null);
+        var barra = Taskbar();
         if (barra == 0) return;
 
         GetWindowThreadProcessId(barra, out var pid);

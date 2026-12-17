@@ -11,6 +11,14 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.92 — 17/12/2026
+- Clicar num ícone da bandeja abre o programa na hora. A dock passou a falar direto com os programas, sem abrir escondido o painel de ícones ocultos do Windows a cada clique: a janela em que você está não perde mais o foco, e o cartão abre com a lista já certa.
+- O menu do botão direito abre onde você clicou. Programa que não tem menu na bandeja, como o Master, ganha um da dock, embaixo da seta da bandeja, com Abrir e Finalizar tarefa (que encerra só ele, e não o que ele abriu).
+- O ponteiro do mouse não trava mais com o botão direito num ícone sem menu: a dock o segurava por um segundo e meio, esperando um menu que não vinha.
+- Programa que só abria com duplo clique na bandeja abre com um clique no cartão.
+- Ícone sem nome mostra o nome do programa no lugar de "Ícone da bandeja 2".
+- Para voltar ao jeito antigo, desligue "Falar direto com os programas da bandeja" em Configurações › Itens da barra.
+
 ## 1.0.0.91 — 17/12/2026
 - O erro de uma ferramenta em segundo plano não some mais do cartão da chave de boca antes de ser visto: ele fica quando você cancela depois do erro, quando a ferramenta falha com o cartão se fechando e quando um app em tela cheia esconde a barra.
 - Cancelar uma ferramenta que já tinha falhado sozinha mostra "Falhou", e não mais "Cancelado".

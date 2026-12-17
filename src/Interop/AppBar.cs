@@ -205,7 +205,7 @@ public sealed class AppBar : IDisposable
                 GetWindowRect(barra, out var r)) achada = r;
         }
 
-        Olhar(FindWindow("Shell_TrayWnd", null));
+        Olhar(Taskbar());
 
         nint outra = 0;
         while ((outra = FindWindowEx(0, outra, "Shell_SecondaryTrayWnd", null)) != 0) Olhar(outra);

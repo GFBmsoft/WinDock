@@ -203,7 +203,7 @@ atalho para a página do Windows daquele assunto.
 | Ver, anotar e mover as tarefas de um dia | clique no dia dentro do calendário |
 | Ver os ícones da bandeja | a seta `⌄` |
 | Abrir um programa da bandeja | clique no ícone dele |
-| Menu de um programa da bandeja (Sair, etc.) | botão direito no ícone dele |
+| Menu de um programa da bandeja (Sair, etc.) | botão direito no ícone dele; se ele não tem menu, a dock oferece Abrir e Finalizar tarefa |
 | Ajustar o volume sem abrir nada | role a roda do mouse sobre o alto-falante |
 | Volume de um programa só | clique no alto-falante > a seta do rodapé > seção **Aplicativos** |
 | Ligar ou desligar o wi-fi, ver a rede e o sinal | clique nas ondas do wi-fi (veja [Wi-Fi](#wi-fi)) |
@@ -430,13 +430,20 @@ Windows: ligar o item não pesa na máquina que ele mede.
 ![O cartão da bandeja](img/card-bandeja.png)
 
 Com a barra do Windows escondida, é aqui que o antivírus e os programas que só vivem na bandeja
-continuam alcançáveis. O cartão abre na hora com o que já se sabia e relê o painel do próprio
-Windows por trás, então mostra exatamente o que ele mostra. **Some sozinho depois de três
-segundos** parado, e a contagem reinicia enquanto o mouse estiver dentro.
+continuam alcançáveis. **Some sozinho depois de três segundos** parado, e a contagem reinicia
+enquanto o mouse estiver dentro.
 
-Alguns programas não informam o próprio nome ao Windows e aparecem como "Ícone da bandeja 5".
-Para esses, **Configurações > Ícones sem nome** deixa você dar um apelido, com o desenho do
-ícone ao lado para você saber qual é qual.
+A dock recebe os ícones direto dos programas, junto com o Windows: um clique abre (inclusive os
+programas que na barra do Windows pedem dois), e o botão direito abre o menu do programa onde você
+clicou. Programa sem menu na bandeja, como o Master, recebe um da dock: **Abrir** e **Finalizar
+tarefa**, que pergunta antes e encerra só ele, e não os programas que ele abriu. Os ícones do próprio
+Windows (rede, volume, remover hardware) não entram no cartão: eles já têm item na barra.
+
+Se algum ícone faltar ou não responder, desligue **Falar direto com os programas da bandeja**, em
+Configurações › Itens da barra. A dock volta a ler o painel de ícones ocultos do Windows: é mais
+lento, e a janela em que você está perde o foco por um instante a cada clique. Nesse modo, programa
+que não informa o próprio nome aparece como "Ícone da bandeja 5", e **Configurações > Ícones sem
+nome** deixa você dar um apelido.
 
 #### Notificações
 
@@ -1126,7 +1133,7 @@ própria linha ainda sugere "app rodando como administrador", mas essa deixou de
 que a dock passou a rodar elevada — o identificador e o título da janela que vêm junto são o ponto
 de partida para investigar.
 
-Num ícone da **bandeja**, **"a bandeja mudou desde a última leitura"** quer dizer que um ícone
+Num ícone da **bandeja**, com a opção de falar direto com os programas desligada, **"a bandeja mudou desde a última leitura"** quer dizer que um ícone
 apareceu ou sumiu depois de a lista ter sido lida — a dock prefere não acionar nada a acionar o
 ícone errado. Clique na seta duas vezes para reler e tente de novo.
 

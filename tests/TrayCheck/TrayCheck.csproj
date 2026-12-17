@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Confere a bandeja que recebe os ícones direto dos programas (TrayHost): o ícone chegando e
+    seguindo inteiro para o Windows, a resposta dele voltando ao programa, os cliques, e a janela
+    sem atrapalhar quem procura a barra do Windows.
+
+    Nada disto encosta na bandeja de verdade: tudo roda numa área de trabalho oculta, com um
+    "explorer" de mentira (outro processo, com a Shell_TrayWnd dele) e programas de mentira. Por isso
+    também não prova o explorer de verdade; isso é com a dock aberta.
+
+    Roda com:  dotnet run  (a partir desta pasta; num terminal de administrador confere também o
+               programa comum falando com a dock elevada)
+    Sai com código 1 se alguma conferência falhar.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WinDock.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- os arquivos de verdade, compilados aqui dentro, como nos outros testes -->
+    <Compile Include="..\..\src\Services\TrayHost.cs" Link="TrayHost.cs" />
+    <Compile Include="..\..\src\Services\TrayIcon.cs" Link="TrayIcon.cs" />
+    <Compile Include="..\..\src\Interop\Native.cs" Link="Native.cs" />
+    <Compile Include="..\..\src\Interop\DockEdge.cs" Link="DockEdge.cs" />
+    <Compile Include="..\WingetCheck\LogStub.cs" Link="LogStub.cs" />
+  </ItemGroup>
+
+</Project>

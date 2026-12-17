@@ -2229,7 +2229,7 @@
                   <Button Style="{StaticResource TrayCardButton}" Click="OnTrayIcon"
                           MouseRightButtonUp="OnTrayIconMenu"
                           Tag="{Binding Position}" ToolTip="{Binding Label}">
-                    <Image Source="{Binding Image}" Width="20" Height="20"
+                    <Image Source="{Binding Image}" Width="{Binding Side}" Height="{Binding Side}"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                   </Button>
                 </DataTemplate>

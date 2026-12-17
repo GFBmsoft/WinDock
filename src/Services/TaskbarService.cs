@@ -142,7 +142,7 @@ public sealed class TaskbarService : IDisposable
     {
         if (Volatile.Read(ref _suspensions) > 0) return;
 
-        var bar = FindWindow("Shell_TrayWnd", null);
+        var bar = Taskbar();
         if (bar == 0 || !GetWindowRect(bar, out var rect)) return;
 
         // explorer travado: nada a fazer até ele voltar, e insistir só prende quem insiste
@@ -251,7 +251,7 @@ public sealed class TaskbarService : IDisposable
     /// </summary>
     private static void ForEachBar(Action<nint> action)
     {
-        var main = FindWindow("Shell_TrayWnd", null);
+        var main = Taskbar();
         if (main != 0 && !IsHungAppWindow(main)) action(main);
 
         nint secondary = 0;
@@ -266,7 +266,7 @@ public sealed class TaskbarService : IDisposable
     /// </summary>
     private void Reclaim()
     {
-        var bar = FindWindow("Shell_TrayWnd", null);
+        var bar = Taskbar();
         if (bar == 0 || !GetWindowRect(bar, out var rect)) return;
 
         // sem retângulo não há como saber em que borda ela está — e a conta grava a borda
@@ -303,7 +303,7 @@ public sealed class TaskbarService : IDisposable
         SetVisible(true);
 
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-        var bar = FindWindow("Shell_TrayWnd", null);
+        var bar = Taskbar();
         if (bar == 0 || !GetMonitorInfo(MonitorFromWindow(bar, MONITOR_DEFAULTTOPRIMARY), ref info)) return;
 
         // aqui o aviso e o que queremos: o shell refaz a conta e a barra cobra o espaco dela

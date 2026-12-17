@@ -939,6 +939,23 @@
           </Grid>
         </Border>
 
+        <Border Style="{StaticResource FluentCardBorderStyle}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Falar direto com os programas da bandeja" Style="{StaticResource FluentTitle}" />
+              <TextBlock Text="O clique chega na hora e o menu abre onde você clicou. Desligado, a dock usa o painel de ícones ocultos do Windows"
+                         Style="{StaticResource FluentCaption}" TextWrapping="Wrap" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" Style="{StaticResource FluentToggle}"
+                      AutomationProperties.Name="Falar direto com os programas da bandeja"
+                      IsEnabled="{Binding PanelTray}" IsChecked="{Binding TrayDirect, Mode=TwoWay}" />
+          </Grid>
+        </Border>
+
         <!-- Batizar os ícones que não têm nome. Alguns programas não publicam dica de mouse,
              e para esses não há texto em lugar nenhum: nem na automação, nem no registro do
              Windows. O apelido é guardado pelo desenho do ícone, que é a única coisa que

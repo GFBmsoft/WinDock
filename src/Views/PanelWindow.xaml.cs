@@ -2179,6 +2179,13 @@ public partial class PanelWindow : Window
         CloseAllPopups();
         _outsideClick.Stop();
 
+        if (icon.Owner is { } dono)
+        {
+            GetCursorPos(out var onde);
+            Task.Run(() => TrayHost.LeftClick(dono, onde));
+            return;
+        }
+
         // Na mesma thread da leitura, e esperando a vez dela: mostrar a barra, abrir o painel
         // do Windows e esperar ele montar levam mais de um segundo, e a barra não pode
         // congelar nesse tempo — mas fazer isso **em paralelo** com a releitura que o cartão
@@ -2229,6 +2236,8 @@ public partial class PanelWindow : Window
 
         e.Handled = true;
 
+        if (icon.Owner is { } dono) { ShowTrayMenu(icon, dono); return; }
+
         // a faixa do ícone na tela é medida **antes** de o cartão fechar: depois disso o botão
         // já não está em lugar nenhum, e é ela que leva o menu para perto de onde a pessoa
         // clicou, em vez de ele nascer no canto da bandeja do Windows
@@ -2248,6 +2257,36 @@ public partial class PanelWindow : Window
             var ok = TrayService.ShowMenu(icon, anchor);
             Log.Trace($"menu de '{icon.Label}' pedido em {clock.ElapsedMilliseconds} ms ({(ok ? "ok" : "falhou")})");
         });
+    }
+
+    /// <summary>
+    /// O menu de um ícone que veio direto do programa. Quem o abre é o programa, onde está o cursor.
+    /// Há programa que não tem menu (o Master, do ERP): para esses a dock oferece o dela.
+    /// </summary>
+    private async void ShowTrayMenu(TrayIcon icon, TrayOwner dono)
+    {
+        GetCursorPos(out var onde);
+        CloseAllPopups();
+        _outsideClick.Stop();
+
+        if (await Task.Run(() => TrayHost.RightClick(dono, onde))) return;
+
+        var menu = new ContextMenu
+        {
+            PlacementTarget = TrayButton,
+            Placement = PlacementMode.Custom,
+            CustomPopupPlacementCallback = PlaceTrayMenu
+        };
+        menu.Items.Add(MainWindow.Item("Abrir", () => Task.Run(() => TrayHost.LeftClick(dono, onde))));
+        menu.Items.Add(MainWindow.Item("Finalizar tarefa", () =>
+        {
+            if (ConfirmWindow.Ask(this, $"Encerrar {icon.Label}?",
+                    "O programa é encerrado na hora, sem chance de salvar: o que estiver aberto e não " +
+                    "tiver sido gravado se perde.", accept: "Encerrar"))
+                WindowService.Kill(dono.Window, andChildren: false);   // o Master abre os módulos: eles ficam
+        }));
+        menu.IsOpen = true;
+        MainWindow.WatchMenu(menu);
     }
 
     /// <summary>
@@ -2397,6 +2436,19 @@ public partial class PanelWindow : Window
         new[]
         {
             new CustomPopupPlacement(new Point(target.Width - popup.Width - 10, target.Height - 4),
+                                     PopupPrimaryAxis.Horizontal)
+        };
+
+    /// <summary>
+    /// O menu da dock para um ícone fica no lugar do cartão que acabou de fechar: a borda direita na
+    /// da seta, onde quer que a pessoa a tenha posto na barra. No ponto do clique ele não cabia até a
+    /// borda da tela, e o WPF o virava inteiro para a esquerda do ícone. Os 8 são a margem da sombra,
+    /// que entra na medida do menu e não na do cartão.
+    /// </summary>
+    private CustomPopupPlacement[] PlaceTrayMenu(Size popup, Size target, Point offset) =>
+        new[]
+        {
+            new CustomPopupPlacement(new Point(target.Width - popup.Width + 8, target.Height - 2),
                                      PopupPrimaryAxis.Horizontal)
         };
 

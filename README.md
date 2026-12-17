@@ -256,6 +256,17 @@ tentar imitar o que o Windows já faz bem:
 Esconder a barra do Windows leva junto a bandeja — e com ela o antivírus, o AnyDesk e todo
 programa que só existe ali. A opção **Ícones da bandeja** traz esses ícones para a barra de cima.
 
+**Os ícones vêm direto dos programas** (`TrayHost`). O `Shell_NotifyIcon` manda cada ícone, num
+`WM_COPYDATA`, à janela de classe `Shell_TrayWnd`; a dock tem uma, nunca visível, à frente da do
+Windows: anota o desenho, a dica e o endereço em que o programa ouve os cliques, e repassa a
+mensagem ao explorer. O clique vira uma mensagem ao programa (10 a 25 ms, sem tirar o foco de
+ninguém) e o menu nasce no cursor. A janela só existe com o explorer de pé, e quem procura a barra
+do Windows no código usa o `Native.Taskbar()`, que pula a nossa. `tests/TrayCheck` confere tudo isso
+numa área de trabalho oculta, com um explorer de mentira.
+
+O que vem a seguir é o **caminho de reserva** (`TrayService`), usado com a opção desligada ou quando
+nenhum ícone chegou direto.
+
 A bandeja legada morreu no Windows 11: não existe
 mais `ToolbarWindow32` dentro de `TrayNotifyWnd`, e ler os botões por `TB_GETBUTTON` +
 `ReadProcessMemory` deixou de ser possível. A fonte é o **painel de ícones ocultos do próprio
@@ -687,7 +698,9 @@ e os testes em `tests/`.
 | `src/Ui/Ellipsis.cs` | a dica de mouse que aparece só quando o texto foi mesmo cortado |
 | `src/Services/Holidays.cs` | os feriados nacionais brasileiros, calculados a partir da Páscoa |
 | `src/Services/UserService.cs` | nome e foto da conta de quem está usando a máquina |
-| `src/Services/TrayService.cs` | lê e aciona os ícones da bandeja pelo painel de ícones ocultos do Windows |
+| `src/Services/TrayHost.cs` | recebe os ícones da bandeja direto dos programas e lhes manda os cliques |
+| `src/Services/TrayIcon.cs` | um ícone da bandeja: nome, desenho e o endereço do programa |
+| `src/Services/TrayService.cs` | o caminho de reserva: lê e aciona os ícones pelo painel de ícones ocultos do Windows |
 | `src/Services/TrayReader.cs` | a thread STA, com bomba de mensagens, onde a bandeja é lida |
 | `src/Services/SyntheticKeys.cs` | as teclas que a dock aperta, com carimbo para reconhecê-las depois |
 | `src/Services/TilingService.cs` | o mosaico: arranjo, atalhos, flutuantes, exceções e contorno |

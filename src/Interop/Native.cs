@@ -582,6 +582,21 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern nint FindWindowEx(nint parent, nint after, string? className, string? windowName);
 
+    /// <summary>
+    /// A barra de tarefas do Windows, ou zero. Pula a janela da mesma classe que a dock levanta para
+    /// receber os ícones da bandeja (<c>TrayHost</c>), que vem antes dela na ordem.
+    /// </summary>
+    public static nint Taskbar()
+    {
+        nint barra = 0;
+        while ((barra = FindWindowEx(0, barra, "Shell_TrayWnd", null)) != 0)
+        {
+            GetWindowThreadProcessId(barra, out var pid);
+            if (pid != (uint)Environment.ProcessId) return barra;
+        }
+        return 0;
+    }
+
     public const uint ABM_SETSTATE = 0x0A;
     public const uint ABM_GETSTATE = 0x04;
 

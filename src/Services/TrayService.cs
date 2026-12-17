@@ -9,30 +9,6 @@ using static WinDock.Interop.Native;
 namespace WinDock.Services;
 
 /// <summary>
-/// Um ícone da bandeja, do jeito que o Windows o mostra agora.
-///
-/// A <see cref="Position"/> é o lugar dele no painel de ícones ocultos — é por ela que o
-/// clique encontra o botão de volta, já que os botões de lá não têm identificador nenhum.
-/// </summary>
-public sealed record TrayIcon(int Position, string Name, BitmapSource? Image, string Signature = "",
-                             string Alias = "")
-{
-    /// <summary>
-    /// O que a pessoa lê: o apelido dela, se houver, senão o nome que veio do Windows.
-    ///
-    /// O apelido é um campo à parte, e <b>não</b> uma troca do <see cref="Name"/>, porque o
-    /// nome é a identidade usada para reachar o botão na hora do clique — o
-    /// <c>Find</c> confere se o botão naquela posição ainda é o mesmo comparando o nome
-    /// montado pela mesma regra da leitura. Trocar o <c>Name</c> pelo apelido fazia essa
-    /// conferência falhar sempre, e o clique era recusado em silêncio: o ícone batizado
-    /// deixava de abrir o programa.
-    /// </summary>
-    public string Label => !string.IsNullOrWhiteSpace(Alias) ? Alias
-                         : string.IsNullOrWhiteSpace(Name) ? "Ícone da bandeja"
-                         : Name;
-}
-
-/// <summary>
 /// Os ícones da bandeja do Windows 11.
 ///
 /// A bandeja legada morreu — não existe mais <c>ToolbarWindow32</c> dentro de
@@ -211,7 +187,7 @@ public static class TrayService
     {
         foreach (var (window, ehBarra) in new[]
                  {
-                     (FindWindow("Shell_TrayWnd", null), true),
+                     (Taskbar(), true),
                      (FindWindow(OverflowClass, null), false)
                  })
         {
@@ -409,7 +385,7 @@ public static class TrayService
     private static T? WithShell<T>(Func<nint, T> work, bool handsOff = false,
                                    bool quietClose = false) where T : class
     {
-        var taskbar = FindWindow("Shell_TrayWnd", null);
+        var taskbar = Taskbar();
         var wasVisible = IsWindowVisible(taskbar);
 
         using var calm = TaskbarService.Suspend();
@@ -632,7 +608,7 @@ public static class TrayService
                                                    (int)box.Width, (int)box.Height,
                                                    out signature);
 
-            var name = Clean(NameOf(button, position));
+            var name = TrayIcon.CleanName(NameOf(button, position));
             if (name.StartsWith("Ícone da bandeja"))
                 Log.Trace($"  ícone {position + 1} sem nome: assinatura do desenho = {signature}");
 
@@ -690,7 +666,7 @@ public static class TrayService
         Log.Trace($"o ícone na posição {position + 1} não tem nome na automação " +
                   "(o programa dono não publica dica de mouse — o Windows também não o nomeia)");
 
-        DumpProperties(button, position);
+        if (Log.Tracing) DumpProperties(button, position);
         return $"Ícone da bandeja {position + 1}";
     }
 
@@ -993,37 +969,6 @@ public static class TrayService
         return sb.ToString();
     }
 
-    /// <summary>
-    /// O nome que a automação dá ao botão repete a dica de mouse ("AnyDesk - pronto AnyDesk
-    /// - pronto / 1 sessões") porque junta o rótulo e o tooltip. Aqui fica só uma vez.
-    /// </summary>
-    private static string Clean(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
-
-        var parts = name.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Select(Deduplicate)
-                        .Distinct(StringComparer.CurrentCultureIgnoreCase);
-
-        return string.Join(" — ", parts).Trim();
-    }
-
-    /// <summary>
-    /// Tira a metade repetida de um rótulo colado nele mesmo: o botão do AnyDesk chega como
-    /// "AnyDesk - pronto AnyDesk - pronto".
-    ///
-    /// A limpeza é por pedaço, e não no texto já juntado: com a segunda linha no fim
-    /// ("… — 1 sessões") as duas metades deixam de ser iguais e a repetição passava batida.
-    /// </summary>
-    private static string Deduplicate(string text)
-    {
-        var half = text.Length / 2;
-        return text.Length > 3 && text.Length % 2 == 1 && text[half] == ' ' &&
-               text[..half].Equals(text[(half + 1)..], StringComparison.CurrentCultureIgnoreCase)
-               ? text[..half]
-               : text;
-    }
-
     // ── acionar ─────────────────────────────────────────────
 
     /// <summary>
@@ -1151,14 +1096,14 @@ public static class TrayService
 
             Thread.Sleep(FocusSettle);
 
-            using (PrendeCursor(icon))
+            using (var preso = PrendeCursor(icon))
             {
                 keybd_event(VK_APPS, 0, 0, 0);
                 keybd_event(VK_APPS, 0, KEYEVENTF_KEYUP, 0);
 
                 Log.Trace($"tecla Menu enviada ao ícone '{icon.Label}'");
 
-                MoveMenuToAnchor(before, anchor, icon);
+                MoveMenuToAnchor(before, anchor, icon, preso);
             }
 
             return icon;
@@ -1202,10 +1147,13 @@ public static class TrayService
     /// <summary>Solta o cursor e conta o que aconteceu com ele. Sempre roda.</summary>
     private sealed class Solta(POINT? preso, TrayIcon icon, POINT antes) : IDisposable
     {
+        private bool _solto;
+
         public void Dispose()
         {
-            if (preso is null) return;
+            if (preso is null || _solto) return;
 
+            _solto = true;
             ReleaseCursorClip(0);
 
             if (!GetCursorPos(out var depois)) return;
@@ -1236,11 +1184,16 @@ public static class TrayService
     /// processo e do explorer.
     /// </summary>
     /// <returns>Verdadeiro se alguma janela nova apareceu (o menu abriu de verdade).</returns>
-    private static bool MoveMenuToAnchor(HashSet<nint> before, RECT anchor, TrayIcon icon)
+    private static bool MoveMenuToAnchor(HashSet<nint> before, RECT anchor, TrayIcon icon, IDisposable preso)
     {
-        for (var waited = TimeSpan.Zero; waited < MenuWait; waited += Poll)
+        var relogio = Stopwatch.StartNew();
+        while (relogio.Elapsed < MenuWait)
         {
             Thread.Sleep(Poll);
+
+            // quem tem menu já o abriu; num programa sem menu (o Master) o ponteiro ficava preso
+            // 1,5 s, a espera inteira, e parecia a máquina travada (17/12/2026)
+            if (relogio.Elapsed >= CursorHold) preso.Dispose();
 
             foreach (var window in VisibleWindows())
             {
@@ -1330,6 +1283,9 @@ public static class TrayService
         return found;
     }
 
+    /// <summary>Quanto o ponteiro fica preso, no máximo: o menu do Discord nasce 278 ms depois da tecla.</summary>
+    private static readonly TimeSpan CursorHold = TimeSpan.FromMilliseconds(350);
+
     /// <summary>Quanto se espera o menu do programa aparecer.</summary>
     private static readonly TimeSpan MenuWait = TimeSpan.FromMilliseconds(800);
 
@@ -1366,7 +1322,7 @@ public static class TrayService
         var buttons = Buttons(flyout);
 
         if (icon.Position < buttons.Count &&
-            Clean(NameOf(buttons[icon.Position], icon.Position)).Equals(icon.Name, StringComparison.Ordinal))
+            TrayIcon.CleanName(NameOf(buttons[icon.Position], icon.Position)).Equals(icon.Name, StringComparison.Ordinal))
             return buttons[icon.Position];
 
         if (FindByDrawing(flyout, buttons, icon) is { } porDesenho) return porDesenho;

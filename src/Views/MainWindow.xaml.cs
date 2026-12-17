@@ -275,7 +275,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>A barra de tarefas do Windows existe — o sinal de que o shell terminou de subir.</summary>
-    private static bool ShellIsUp() => FindWindow("Shell_TrayWnd", null) != 0;
+    private static bool ShellIsUp() => Taskbar() != 0;
 
     /// <summary>
     /// O tema cuida sozinho do visual (bindings); aqui so o que mexe na faixa
@@ -933,7 +933,7 @@ public partial class MainWindow : Window
     /// mouse e do teclado por fora. O bit 0x0001 do <c>GetAsyncKeyState</c> é o que importa —
     /// um clique dura menos que o intervalo e passaria despercebido entre duas leituras.
     /// </summary>
-    private void WatchMenu(ContextMenu menu)
+    internal static void WatchMenu(ContextMenu menu)
     {
         // zera o histórico das teclas: o próprio clique direito que abriu o menu ainda está
         // marcado como "apertado desde a última consulta" e fecharia o menu na hora
@@ -1013,7 +1013,7 @@ public partial class MainWindow : Window
 
     /// <param name="gesture">Atalho mostrado à direita do item, quando existe um.</param>
     /// <param name="enabled">Falso deixa o item à vista, mas apagado.</param>
-    private static MenuItem Item(string header, Action action, string gesture = "", bool enabled = true)
+    internal static MenuItem Item(string header, Action action, string gesture = "", bool enabled = true)
     {
         var mi = new MenuItem { Header = header, InputGestureText = gesture, IsEnabled = enabled };
         mi.Click += (_, _) => action();

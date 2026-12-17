@@ -65,7 +65,8 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
             });
 
             TrayReader.Start();
-            WarmTray();
+            if (_config.TrayDirect) TrayHost.Start();
+            else WarmTray();
         }
 
         WatchAiUsage();
@@ -2534,6 +2535,14 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
     {
         if (!_config.PanelTray) { TrayIcons = Array.Empty<TrayIcon>(); done?.Invoke(); return; }
 
+        // vindos direto dos programas, já estão na mão; sem nenhum, quem responde é o painel do Windows
+        if (_config.TrayDirect && TrayHost.Read() is { Count: > 0 } diretos)
+        {
+            TrayIcons = diretos;
+            done?.Invoke();
+            return;
+        }
+
         _trayReading = true;
         OnChanged(nameof(TrayPlaceholder));
 
@@ -2969,7 +2978,13 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
     {
         RaiseAppearance();
 
-        if (e.PropertyName is nameof(DockConfig.PanelTray)) RefreshTray();
+        if (e.PropertyName is nameof(DockConfig.PanelTray) or nameof(DockConfig.TrayDirect))
+        {
+            if (_config.PanelTray && _config.TrayDirect) TrayHost.Start();
+            else TrayHost.Stop();
+            TrayReader.Start();
+            RefreshTray();
+        }
 
         // ligar ou desligar os controles de mídia muda o item da barra na hora, sem esperar
         // a próxima troca de faixa
@@ -3241,6 +3256,7 @@ public sealed class PanelModel : INotifyPropertyChanged, IDisposable
         _secondsTimer?.Stop();
         _updatesTimer?.Stop();
         _updatesWatcher?.Dispose();
+        TrayHost.Stop();
 
         // as sessoes de audio seguram COM: soltar aqui evita deixar o servico de audio
         // com referencias de uma barra que ja nao existe
