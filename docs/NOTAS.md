@@ -11,6 +11,11 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.91 — 17/12/2026
+- O erro de uma ferramenta em segundo plano não some mais do cartão da chave de boca antes de ser visto: ele fica quando você cancela depois do erro, quando a ferramenta falha com o cartão se fechando e quando um app em tela cheia esconde a barra.
+- Cancelar uma ferramenta que já tinha falhado sozinha mostra "Falhou", e não mais "Cancelado".
+- Script que só escreve texto e termina com mensagem de erro, mesmo dizendo que deu certo, fica no cartão com "Concluído · veja a saída".
+
 ## 1.0.0.90 — 09/12/2026
 - O resultado de uma ferramenta em segundo plano não fica mais no cartão da chave de boca depois que ela termina bem ou é cancelada: o cartão fecha e, reaberto, mostra só a lista. Com erro, o resultado fica até o cartão ser fechado uma vez, para o motivo ser visto.
 

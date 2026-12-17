@@ -381,10 +381,11 @@ enquanto ela roda e fica **âmbar** quando o script espera uma resposta. Com o c
 embaixo do sino avisa da pergunta e do fim, e o clique nele reabre o cartão. **Ver saída** mostra
 tudo o que o script escreveu, sem as cores do terminal; **Cancelar** para o script onde ele estiver,
 como o `Ctrl+C`. Quando o script termina bem, ou é cancelado, o resultado sai do cartão e o cartão
-se fecha: a chave de boca volta a abrir só a lista. Com erro, o resultado fica à vista até o cartão
-ser fechado uma vez (ou até o **✕**). Uma ferramenta em segundo plano por vez.
+se fecha: a chave de boca volta a abrir só a lista. Com erro, mesmo cancelado, o resultado fica à
+vista até você fechar o cartão uma vez (ou até o **✕**). Uma ferramenta em segundo plano por vez.
 
-O script que só escreve texto mostra a última linha e, no fim, se deu certo pelo código de saída.
+O script que só escreve texto mostra a última linha e, no fim, se deu certo pelo código de saída. Se
+ele terminou bem mas escreveu na saída de erro, o cartão fica com "**veja a saída**" ao lado da hora.
 O script que quer o resumo em seções escreve linhas `##windock` seguidas de um JSON de uma linha:
 
 | Linha | O que aparece |

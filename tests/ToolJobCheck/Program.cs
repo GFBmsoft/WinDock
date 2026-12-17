@@ -29,6 +29,9 @@ internal static class Program
             SemContrato(pasta);
             Concluido(pasta);
             Cancelar(pasta);
+            CancelarComErro(pasta);
+            CancelarTarde(pasta);
+            SaidaDeErro(pasta);
         }
         finally
         {
@@ -164,6 +167,81 @@ internal static class Program
         Check("cancelar: para em até 5 s", Espera(() => !job.Running, 5_000), $"{relogio.ElapsedMilliseconds} ms");
         Check("cancelar: não conta como falha", !job.Failed && job.Status == "Cancelado", job.Status);
         Check("cancelar: o resultado sai do cartão", job.Clean);
+    }
+
+    // ── cancelado depois de um erro: o erro não pode sumir junto ──
+
+    private static void CancelarComErro(string pasta)
+    {
+        var script = Escreve(pasta, "erro-e-demora.ps1", """
+            Write-Host '##windock {"t":"linha","texto":"Financ.exe","info":"Arquivo em uso","estado":"erro"}'
+            Start-Sleep -Seconds 60
+            """);
+
+        var job = Novo();
+        Check("cancelar com erro: liga", job.Start(Pwsh(script)) is null);
+        Check("cancelar com erro: o erro chegou", Espera(() => job.Sections.Count == 1, 20_000));
+
+        job.Cancel();
+        Check("cancelar com erro: para em até 5 s", Espera(() => !job.Running, 5_000));
+        Check("cancelar com erro: não conta como falha", !job.Failed && job.Status == "Cancelado", job.Status);
+        Check("cancelar com erro: o resultado fica para ser visto", !job.Clean);
+    }
+
+    // ── o clique em Cancelar depois de o script já ter saído sozinho com erro ──
+
+    private static void CancelarTarde(string pasta)
+    {
+        var script = Escreve(pasta, "ja-saiu.ps1", """
+            Write-Host 'motivo da falha'
+            New-Item -ItemType File "$PSScriptRoot\saiu" | Out-Null
+            exit 3
+            """);
+
+        var job = Novo();
+        Check("cancelar tarde: liga", job.Start(Pwsh(script)) is null);
+
+        // sem rodar o Dispatcher: o processo sai e o fim fica na fila, como no instante do clique
+        var marca = Path.Combine(pasta, "saiu");
+        Check("cancelar tarde: o script saiu", SpinWait.SpinUntil(() => File.Exists(marca), 20_000));
+        Thread.Sleep(1_500);
+        Check("cancelar tarde: a dock ainda não sabe", job.Running);
+
+        job.Cancel();
+        Check("cancelar tarde: termina", Espera(() => !job.Running, 5_000));
+        Check("cancelar tarde: é falha, e não cancelado", job.Failed && job.Status == "Falhou · código 3", job.Status);
+        Check("cancelar tarde: o resultado fica para ser visto", !job.Clean);
+    }
+
+    // ── erro só na saída de erro, saindo com 0: conta sem o contrato, e não conta com ele ──
+
+    private static void SaidaDeErro(string pasta)
+    {
+        var solto = Escreve(pasta, "erro-solto.ps1", """
+            Copy-Item "$PSScriptRoot\nao-existe.txt" "$PSScriptRoot\copia.txt"
+            Write-Host 'fim'
+            """);
+
+        var job = Novo();
+        Check("saída de erro: liga", job.Start(Pwsh(solto)) is null);
+        Check("saída de erro: termina", Espera(() => !job.Running, 20_000));
+        Check("saída de erro: concluído, mandando ver a saída", !job.Failed && job.Status.StartsWith("Concluído") && job.Status.EndsWith("veja a saída"), job.Status);
+        Check("saída de erro: o resultado fica para ser visto", !job.Clean);
+        Check("saída de erro: o motivo está na saída", job.Output.Contains("nao-existe.txt"), job.Output);
+
+        // o git escreve o andamento na saída de erro: no grun isso não pode segurar o cartão
+        var git = Escreve(pasta, "andamento.ps1", """
+            Write-Host '##windock {"t":"secao","titulo":"Repositório"}'
+            [Console]::Error.WriteLine('From https://github.com/exemplo')
+            Write-Host '##windock {"t":"resumo","texto":"4 Commits Novos","estado":"ok"}'
+            exit 0
+            """);
+
+        job = Novo();
+        Check("andamento na saída de erro: liga", job.Start(Pwsh(git)) is null);
+        Check("andamento na saída de erro: termina", Espera(() => !job.Running, 20_000));
+        Check("andamento na saída de erro: chegou à dock", job.Output.Contains("From https"), job.Output);
+        Check("andamento na saída de erro: o resultado sai do cartão", job.Clean && !job.Status.Contains("saída"), job.Status);
     }
 
     // ── utilidades ──

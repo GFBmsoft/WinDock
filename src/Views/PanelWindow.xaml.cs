@@ -944,8 +944,20 @@ public partial class PanelWindow : Window
         _model.DismissJob();
     }
 
-    /// <summary>O cartão fechou: o resultado de uma ferramenta que já terminou sai junto; a que roda fica.</summary>
-    private void OnToolsClosed(object? sender, EventArgs e) => _model.DismissJob();
+    /// <summary>
+    /// O resultado que estava no cartão quando a pessoa o fechou (veja <see cref="CloseAllPopups"/>).
+    /// Nulo quando a ferramenta ainda rodava ou quando foi a barra que se escondeu.
+    /// </summary>
+    private ToolJob? _jobSeen;
+
+    /// <summary>
+    /// O cartão fechou: o resultado já visto sai junto. O <c>Closed</c> só chega no fim do fade, e a
+    /// ferramenta que falhou nesse meio tempo ainda não foi vista por ninguém.
+    /// </summary>
+    private void OnToolsClosed(object? sender, EventArgs e)
+    {
+        if (_model.Job == _jobSeen) _model.DismissJob();
+    }
 
     private void OnJobAnswer(object sender, RoutedEventArgs e)
     {
@@ -2407,6 +2419,9 @@ public partial class PanelWindow : Window
             CancelTime();
             CancelEdit();
         }
+
+        // escondida pela tela cheia, a barra fecha o cartão sem a pessoa pedir: o resultado fica
+        if (ToolsPopup.IsOpen) _jobSeen = IsVisible && _model.Job is { Running: false } job ? job : null;
 
         foreach (var popup in AllPopups()) popup.IsOpen = false;
 

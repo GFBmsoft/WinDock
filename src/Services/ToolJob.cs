@@ -36,6 +36,9 @@ public sealed class ToolJob : INotifyPropertyChanged
     /// <summary>O "Ver saída" guarda as últimas linhas; a cópia do teste escreve centenas.</summary>
     private const int MaxOutputLines = 400;
 
+    /// <summary>O código de saída que o <see cref="Process.Kill(bool)"/> deixa em quem ele encerra.</summary>
+    private const int KilledCode = -1;
+
     private static readonly Regex Ansi = new(@"\x1B\[[0-?]*[ -/]*[@-~]|\x1B\][^\x07\x1B]*(\x07|\x1B\\)", RegexOptions.Compiled);
 
     private readonly Dispatcher _dispatcher;
@@ -77,10 +80,11 @@ public sealed class ToolJob : INotifyPropertyChanged
     public bool Failed { get => _failed; private set => Set(ref _failed, value); }
 
     private bool _sawError;
+    private bool _wroteToStderr;
     /// <summary>
-    /// Terminou sem nada para ler: cancelado por quem clicou, ou saiu com 0 sem nenhum resumo ou
-    /// linha de erro — o resultado sai do cartão. O código não basta: o grun sai com 0 mesmo com
-    /// erro de cópia.
+    /// Terminou sem nada para ler: cancelado por quem clicou ou saiu com 0, e sem nenhum erro
+    /// mostrado — o resultado sai do cartão. O código não basta: o grun sai com 0 mesmo com erro de
+    /// cópia, e o pwsh também quando o erro não interrompe o script.
     /// </summary>
     public bool Clean { get; private set; }
 
@@ -143,7 +147,10 @@ public sealed class ToolJob : INotifyPropertyChanged
         var p = new Process { StartInfo = info, EnableRaisingEvents = true };
 
         p.OutputDataReceived += (_, e) => { if (e.Data is { } linha) Post(() => Feed(linha)); };
-        p.ErrorDataReceived += (_, e) => { if (e.Data is { } linha) Post(() => AddOutput(linha)); };
+        p.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is { } linha) Post(() => { _wroteToStderr |= !string.IsNullOrWhiteSpace(linha); AddOutput(linha); });
+        };
 
         // o fim só conta depois das últimas linhas, que chegam depois de o processo sair
         p.Exited += (_, _) => Task.Run(() =>
@@ -285,11 +292,16 @@ public sealed class ToolJob : INotifyPropertyChanged
         Question = string.Empty;
         foreach (var s in Sections) s.SetProgress("", 0, 0);
 
-        Failed = !_cancelled && codigo != 0;
-        Clean = _cancelled || (codigo == 0 && !_sawError);
-        Status = _cancelled ? "Cancelado"
-               : codigo == 0 ? $"Concluído às {DateTime.Now:HH:mm}"
-               : $"Falhou · código {codigo}";
+        // o clique não basta: o script pode ter saído sozinho antes dele, ou o Kill não ter conseguido
+        var cancelado = _cancelled && codigo == KilledCode;
+        // só em quem não usa o contrato: o git escreve o andamento na saída de erro, e quem usa diz os próprios erros
+        var verSaida = codigo == 0 && _wroteToStderr && Sections.Count == 0;
+
+        Failed = !cancelado && codigo != 0;
+        Clean = !Failed && !_sawError && !verSaida;
+        Status = cancelado ? "Cancelado"
+               : Failed ? $"Falhou · código {codigo}"
+               : $"Concluído às {DateTime.Now:HH:mm}{(verSaida ? " · veja a saída" : "")}";
         Running = false;
 
         if (Failed) Log.Write($"ferramenta {Name} em segundo plano saiu com o código {codigo}: {_lastLine}");
