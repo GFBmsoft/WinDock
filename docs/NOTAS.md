@@ -11,6 +11,9 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.95 — 18/12/2026
+- A faixa da dock não se perde mais quando o Windows demora a responder logo depois de ligar: a dock espera a resposta dele, como os outros programas fazem.
+
 ## 1.0.0.94 — 18/12/2026
 - A busca acha o fixado renomeado também pelo nome de antes, e ele não aparece mais duas vezes (o da dock com o nome novo e o app instalado com o nome antigo).
 

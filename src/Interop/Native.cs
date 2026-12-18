@@ -287,7 +287,9 @@ internal static class Native
             Marshal.StructureToPtr(pedido, copia + tamanho, false);
             Marshal.StructureToPtr(new COPYDATASTRUCT { cbData = Marshal.SizeOf<APPBARMESSAGE>(), lpData = copia + tamanho }, copia, false);
 
-            if (SendMessageTimeout(barra, WM_COPYDATA, data.hWnd, copia, SMTO_ABORTIFHUNG, 5_000, out var resposta) == 0) return 0;
+            // Sem prazo, como o SHAppBarMessage (medido: espera a barra o quanto for). Com prazo, o
+            // explorer lento no boot perdia o registro da faixa, e o bloco era liberado com o pedido na fila dele.
+            var resposta = SendMessage(barra, WM_COPYDATA, data.hWnd, copia);
 
             var volta = bloco == 0 ? 0 : SHLockShared(bloco, explorer);
             if (volta != 0)
@@ -331,6 +333,7 @@ internal static class Native
 
     private const uint WM_COPYDATA = 0x004A, ABM_GETTASKBARPOS = 0x05;
 
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern nint SendMessage(nint hWnd, uint msg, nint wParam, nint lParam);
     [DllImport("shlwapi.dll", EntryPoint = "#7")] private static extern nint SHAllocShared(ref APPBARDATA3264 dados, int tamanho, uint processo);
     [DllImport("shlwapi.dll", EntryPoint = "#8")] private static extern nint SHLockShared(nint bloco, uint processo);
     [DllImport("shlwapi.dll", EntryPoint = "#9")] private static extern bool SHUnlockShared(nint vista);

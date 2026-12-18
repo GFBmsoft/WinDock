@@ -131,6 +131,13 @@ internal static class Program
         Check("shell travado: o programa é solto no prazo", relogio.ElapsedMilliseconds < 4_200, $"{relogio.ElapsedMilliseconds} ms");
         Espera(() => Pede(doShell, Shell.Contar) == 5, 10_000);
 
+        // ── shell lento: a dock espera a faixa o quanto for, como o SHAppBarMessage do Windows ──
+        PostMessage(doShell, Shell.Demorar, 0, 0);
+        Thread.Sleep(100);
+        relogio.Restart();
+        var topo = PedeFaixa(daDock: true);
+        Check("shell lento: a dock espera e ouve a resposta da faixa", topo == 992 && relogio.ElapsedMilliseconds > 6_000, $"topo {topo} em {relogio.ElapsedMilliseconds} ms");
+
         // ── programa comum, com a dock de administrador ──
         if (Environment.IsPrivilegedProcess)
         {
@@ -204,7 +211,7 @@ internal static class Program
 
     private sealed class Shell : NativeWindow
     {
-        internal const uint Contar = 0x8001, TamanhoDaDica = 0x8002, Subir = 0x8003, Travar = 0x8004;
+        internal const uint Contar = 0x8001, TamanhoDaDica = 0x8002, Subir = 0x8003, Travar = 0x8004, Demorar = 0x8005;
         private static readonly WndProcDelegate Proc = Barra;
         private static readonly HashSet<(uint, uint)> Icones = new();
         private static nint _dica;
@@ -226,6 +233,7 @@ internal static class Program
                 case TamanhoDaDica: return _dica;
                 case Subir: SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); return 1;
                 case Travar: Thread.Sleep(4_500); return 1;
+                case Demorar: Thread.Sleep(7_000); return 1;
                 case 0x4A:
                     var tipo = Marshal.ReadIntPtr(l);
                     var dados = Marshal.ReadIntPtr(l, 16);
