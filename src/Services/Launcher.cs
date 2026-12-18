@@ -81,14 +81,17 @@ public sealed class Launcher
         var found = new List<LauncherEntry>();
         var needle = Text.Normalize(query);
 
-        // 1. o que ja esta na dock (fixado ou aberto)
+        // 1. o que ja esta na dock (fixado ou aberto). Aparece com o nome que a pessoa deu, mas o
+        // de antes continua achando o item e tirando da lista o app instalado que se chama assim
+        var nomesDeAntes = new List<string>();
         foreach (var item in _model.Items)
         {
-            var score = Match(Text.Normalize(item.Name), needle);
+            var score = Math.Max(Match(Text.Normalize(item.Name), needle), Match(Text.Normalize(item.Label), needle));
             if (score <= 0) continue;
             var entry = Pinned(item);
             entry.Score = score + 400;     // vale mais que um app so instalado
             found.Add(entry);
+            nomesDeAntes.Add(item.Label);
         }
 
         // 2. apps instalados — pelo nome, ou pelo executável ("cmd", "regedit")
@@ -105,7 +108,7 @@ public sealed class Launcher
             }
 
             if (score <= 0) continue;
-            if (Taken(found, app.Name)) continue;
+            if (Taken(found, nomesDeAntes, app.Name)) continue;
 
             found.Add(new LauncherEntry
             {
@@ -123,7 +126,7 @@ public sealed class Launcher
             if (string.IsNullOrWhiteSpace(place.Name) || string.IsNullOrWhiteSpace(place.Path)) continue;
 
             var score = Match(Text.Normalize(place.Name), needle);
-            if (score <= 0 || Taken(found, place.Name)) continue;
+            if (score <= 0 || Taken(found, nomesDeAntes, place.Name)) continue;
 
             // pasta de rede fica com a inicial: desconectada, pedir o ícone dela ao shell segura a
             // busca por segundos, na thread da interface, a cada tecla até o cache responder
@@ -145,7 +148,7 @@ public sealed class Launcher
         foreach (var item in ShellItems.All())
         {
             var score = Match(item.Search, needle);
-            if (score <= 0 || Taken(found, item.Name)) continue;
+            if (score <= 0 || Taken(found, nomesDeAntes, item.Name)) continue;
 
             // a mesma pasta já veio pelos Locais com outro nome ("Downloads" lá e aqui)
             if (found.Any(f => SamePlace(f.Address, item.Address))) continue;
@@ -222,9 +225,11 @@ public sealed class Launcher
         Run = () => AppCatalog.Run(command)
     };
 
-    /// <summary>Já há uma linha com este nome — a da dock ou a de um app vence a que vem depois.</summary>
-    private static bool Taken(List<LauncherEntry> found, string name) =>
-        found.Any(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+    /// <summary>Já há uma linha com este nome — a da dock (também pelo nome de antes de renomear) ou a
+    /// de um app vence a que vem depois.</summary>
+    private static bool Taken(List<LauncherEntry> found, List<string> nomesDeAntes, string name) =>
+        found.Any(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase)) ||
+        nomesDeAntes.Any(n => n.Equals(name, StringComparison.CurrentCultureIgnoreCase));
 
     private static bool SamePlace(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&

@@ -11,6 +11,9 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.94 — 18/12/2026
+- A busca acha o fixado renomeado também pelo nome de antes, e ele não aparece mais duas vezes (o da dock com o nome novo e o app instalado com o nome antigo).
+
 ## 1.0.0.93 — 18/12/2026
 - As janelas não ficam mais por baixo da dock. Desde a 1.0.0.92 a faixa da dock podia não ser reservada: com a dock aberta antes do Windows terminar de subir, o pedido dela ia parar na própria bandeja e não chegava ao Windows. Agora vai direto.
 - Dá para dar outro nome a um fixado: botão direito no ícone > Renomear..., ou Configurações › Dock › Nome de cada fixado. O nome aparece na dica e na busca; apagar volta ao automático. Era o caso da Loja, que aparecia como "ApplicationFrameHost".
