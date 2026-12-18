@@ -74,9 +74,11 @@ public sealed class AppBar : IDisposable
         _callbackMessage = RegisterWindowMessage("WinDockAppBarMessage");
 
         // A dock roda como administrador e o explorer não: sem a licença, o aviso de que ele
-        // renasceu é descartado no caminho e a faixa nunca volta a ser pedida
+        // renasceu é descartado no caminho e a faixa nunca volta a ser pedida. O mesmo com o aviso
+        // de mudança nas barras (ABN_POSCHANGED): medido em 18/12/2026, não chegava nenhum.
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
         ChangeWindowMessageFilterEx(_hWnd, _taskbarCreated, MSGFLT_ALLOW, 0);
+        ChangeWindowMessageFilterEx(_hWnd, _callbackMessage, MSGFLT_ALLOW, 0);
 
         New();
         HwndSource.FromHwnd(_hWnd)?.AddHook(WndProc);

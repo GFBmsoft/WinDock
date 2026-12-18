@@ -11,6 +11,9 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.96 — 18/12/2026
+- A dock volta a ouvir o aviso do Windows de que as barras da tela mudaram: quando a barra de outro programa aparece ou sai na mesma borda, ela se ajeita na hora.
+
 ## 1.0.0.95 — 18/12/2026
 - A faixa da dock não se perde mais quando o Windows demora a responder logo depois de ligar: a dock espera a resposta dele, como os outros programas fazem.
 
