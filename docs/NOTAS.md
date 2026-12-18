@@ -11,6 +11,11 @@
   tag que leva a nota junto. Escrito para quem usa a dock: o que mudou na tela, e não no código.
 -->
 
+## 1.0.0.93 — 18/12/2026
+- As janelas não ficam mais por baixo da dock. Desde a 1.0.0.92 a faixa da dock podia não ser reservada: com a dock aberta antes do Windows terminar de subir, o pedido dela ia parar na própria bandeja e não chegava ao Windows. Agora vai direto.
+- Dá para dar outro nome a um fixado: botão direito no ícone > Renomear..., ou Configurações › Dock › Nome de cada fixado. O nome aparece na dica e na busca; apagar volta ao automático. Era o caso da Loja, que aparecia como "ApplicationFrameHost".
+- Com os ícones desenhados ligados, o site instalado como app pelo Chrome que ficou com a inicial num quadrado cinza passa a ter o quadrado preto, mais perto dos outros desenhos.
+
 ## 1.0.0.92 — 17/12/2026
 - Clicar num ícone da bandeja abre o programa na hora. A dock passou a falar direto com os programas, sem abrir escondido o painel de ícones ocultos do Windows a cada clique: a janela em que você está não perde mais o foco, e o cartão abre com a lista já certa.
 - O menu do botão direito abre onde você clicou. Programa que não tem menu na bandeja, como o Master, ganha um da dock, embaixo da seta da bandeja, com Abrir e Finalizar tarefa (que encerra só ele, e não o que ele abriu).

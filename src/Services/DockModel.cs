@@ -35,7 +35,10 @@ public sealed class DockModel : IDisposable
         // Um fixado com o caminho envelhecido entra como está: o primeiro Refresh, logo abaixo,
         // é quem o conserta (veja RepairStalePins).
         foreach (var p in _config.Pinned)
-            Items.Add(Dressed(new DockItem(p.Id, p.Path, p.Args, p.Label, pinned: true, overlayIcon: p.Overlay)));
+            Items.Add(Dressed(new DockItem(p.Id, p.Path, p.Args, p.Label, pinned: true, overlayIcon: p.Overlay)
+            {
+                CustomName = p.Name
+            }));
 
         _timer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -469,6 +472,7 @@ public sealed class DockModel : IDisposable
                 Log.Write($"fixado '{item.Label}': o atalho do perfil sumiu — abrindo pelo chrome.exe com {perfil.Arguments}");
                 Items[i] = Dressed(new DockItem(item.Id, chrome, perfil.Arguments, $"Chrome - {perfil.Name}", pinned: true)
                 {
+                    CustomName = item.CustomName,
                     Windows = item.Windows,
                     IsActive = item.IsActive
                 });
@@ -492,6 +496,7 @@ public sealed class DockModel : IDisposable
 
             Items[i] = Dressed(new DockItem(id, atual, item.LaunchArgs, item.Label, pinned: true, overlayIcon: item.OverlayPath)
             {
+                CustomName = item.CustomName,
                 Windows = item.Windows,
                 IsActive = item.IsActive
             });
@@ -536,6 +541,19 @@ public sealed class DockModel : IDisposable
     /// <summary>A escolha de quem não escolheu nada: só lida, nunca gravada.</summary>
     private static readonly DrawnIconChoice Automatic = new();
 
+    /// <summary>
+    /// Os nomes que as Configurações gravaram em <see cref="DockConfig.Pinned"/> chegam aos botões.
+    /// Precisa ser na hora: o <see cref="SavePinned"/> seguinte reescreve a lista a partir dos
+    /// botões, e levaria de volta o nome antigo.
+    /// </summary>
+    public void ApplyNames()
+    {
+        foreach (var item in Items)
+            if (item.IsPinned &&
+                _config.Pinned.FirstOrDefault(p => string.Equals(p.Id, item.Id, StringComparison.OrdinalIgnoreCase)) is { } p)
+                item.CustomName = p.Name;
+    }
+
     /// <summary>Grava os fixados na ordem em que estao na dock.</summary>
     private void SavePinned()
     {
@@ -546,6 +564,7 @@ public sealed class DockModel : IDisposable
                                   Path = i.LaunchPath,
                                   Args = i.LaunchArgs,
                                   Label = i.Label,
+                                  Name = i.CustomName,
                                   Overlay = i.OverlayPath
                               })
                               .ToList();

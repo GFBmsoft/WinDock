@@ -50,6 +50,12 @@ public static class ChromeProfiles
         aumid.Equals("Chrome", StringComparison.OrdinalIgnoreCase) ||
         aumid.StartsWith("Chrome.UserData.", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Um site instalado como app pelo Chrome: o AUMID leva o id do app depois de "_crx_"
+    /// (<c>Chrome._crx_fmklbkfbodclpok.UserData.Profile1</c>). Os outros Chromium montam igual.
+    /// </summary>
+    public static bool IsAppAumid(string aumid) => aumid.Contains("._crx_", StringComparison.OrdinalIgnoreCase);
+
     private static List<ChromeProfile> Scan()
     {
         var list = new List<ChromeProfile>();

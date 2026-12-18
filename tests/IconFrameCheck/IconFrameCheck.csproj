@@ -4,7 +4,8 @@
     Confere a retirada da moldura escura dos ícones da família (src/Services/IconFrame.cs) com
     ícones montados aqui: a moldura do gerar-icone.ps1 em cores diferentes, o desenho com borda
     suavizada e preenchimento translúcido, e os ícones que NÃO podem ser tocados (quadrado claro,
-    quadrado escuro de canto vivo, desenho sem fundo).
+    quadrado escuro de canto vivo, desenho sem fundo). E o quadrado cinza dos apps do Chrome que
+    vira preto (IconFrame.OnBlack), sem tocar em fundo colorido, branco ou na moldura da família.
 
     Roda com:  dotnet run  (a partir desta pasta)
     Sai com código 1 se alguma conferência falhar.

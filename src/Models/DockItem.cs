@@ -21,7 +21,24 @@ public sealed class DockItem : INotifyPropertyChanged
     public string LaunchArgs { get; private set; }
 
     private string _label;
+    /// <summary>O nome automático: o do atalho, o do perfil do Chrome ou o do executável.</summary>
     public string Label { get => _label; private set => Set(ref _label, value); }
+
+    private string _customName = string.Empty;
+    /// <summary>O nome que a pessoa deu ao fixado (veja <see cref="PinnedApp.Name"/>); vazio, vale o automático.</summary>
+    public string CustomName
+    {
+        get => _customName;
+        set
+        {
+            value = value?.Trim() ?? string.Empty;
+            if (_customName == value) return;
+            _customName = value;
+            OnChanged();
+            OnChanged(nameof(Name));
+            OnChanged(nameof(Tooltip));
+        }
+    }
 
     private BitmapSource? _icon;
     /// <summary>O que o botão mostra: o ícone do programa, ou o desenho (veja <see cref="UseDrawing"/>).</summary>
@@ -125,10 +142,14 @@ public sealed class DockItem : INotifyPropertyChanged
     };
 
     /// <summary>
-    /// O nome na dica. Num perfil do Chrome, o titulo da janela e o da aba — longo e sem dizer
-    /// de qual perfil e (EV28) —, entao a dica fica so no app e no perfil.
+    /// O nome que a pessoa vê: na dica, na busca. O dado por ela vem primeiro. Num perfil do
+    /// Chrome, o titulo da janela e o da aba — longo e sem dizer de qual perfil e (EV28) —, entao
+    /// a dica fica so no app e no perfil.
     /// </summary>
-    private string Name => ChromeProfiles.ByAumid(Id) is { } p ? $"Chrome - {p.Name}" : Label;
+    public string Name =>
+        _customName.Length > 0 ? _customName
+        : ChromeProfiles.ByAumid(Id) is { } p ? $"Chrome - {p.Name}"
+        : Label;
 
     /// <summary>Indice da janela mostrada por ultimo, para alternar entre elas a cada clique.</summary>
     public int CycleIndex { get; set; }
@@ -198,14 +219,18 @@ public sealed class DockItem : INotifyPropertyChanged
     /// <summary>
     /// O desenho, quando ligado, fixado e conhecido; senão o ícone do programa — e, com os
     /// desenhos ligados, sem a moldura escura quando é um da família (GRepos, GTerm, GTest…). Sem
-    /// isso eles eram os únicos da dock com um quadrado escuro atrás (16/11/2026).
+    /// isso eles eram os únicos da dock com um quadrado escuro atrás (16/11/2026). Um app instalado
+    /// pelo Chrome com o ícone que ele gera (inicial num quadrado cinza) fica com o quadrado preto
+    /// (17/12/2026).
     /// </summary>
     private void Dress()
     {
         var ligado = _drawing is not null && _isPinned;
         var desenho = ligado ? IconDrawing.Draw(Id, _drawing) : null;
         var semMoldura = ligado && desenho is null ? IconDrawing.Unframed(LaunchPath, _raw) : null;
-        Icon = desenho ?? semMoldura ?? _raw;
+        var noPreto = ligado && desenho is null && semMoldura is null && ChromeProfiles.IsAppAumid(Id)
+            ? IconDrawing.OnBlack(_raw) : null;
+        Icon = desenho ?? semMoldura ?? noPreto ?? _raw;
         IsDrawn = desenho is not null || semMoldura is not null;
     }
 

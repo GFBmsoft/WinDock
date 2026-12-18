@@ -119,6 +119,28 @@ public static class IconDrawing
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// O ícone de um app instalado pelo Chrome com o quadrado cinza em preto (veja
+    /// <see cref="IconFrame.OnBlack"/>); nulo quando o ícone é do site, e fica como veio.
+    /// </summary>
+    public static BitmapSource? OnBlack(BitmapSource? raw)
+    {
+        if (raw is null) return null;
+        try
+        {
+            var bgra = new FormatConvertedBitmap(raw, PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight;
+            var px = new byte[w * h * 4];
+            bgra.CopyPixels(px, w * 4, 0);
+            if (IconFrame.OnBlack(px, w, h) is not { } preto) return null;
+
+            var imagem = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, preto, w * 4);
+            imagem.Freeze();
+            return imagem;
+        }
+        catch { return null; }   // formato estranho: fica o ícone como veio
+    }
+
+    /// <summary>
     /// Em 64 px, o maior tamanho que a dock costuma pedir (ícone de até 64 nas Configurações), e
     /// o desenho ocupa quase o quadrado inteiro, como os ícones depois do <c>IconService.Fill</c>.
     /// </summary>

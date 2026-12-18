@@ -132,9 +132,10 @@ com os privilégios mais altos.
 | Ver as janelas de um app | pare o mouse no ícone (a partir de duas janelas) |
 | Ir para uma janela específica | clique na miniatura dela |
 | Fechar uma janela sem abri-la | passe o mouse na miniatura e clique no **✕**, ao lado do título em cima da miniatura (o painel fica aberto para fechar as outras) |
-| Menu (nova janela, abrir local do arquivo, finalizar tarefa, fechar, fixar ou desafixar) | botão direito no ícone — o **Fechar** fica na ponta do cursor, como na barra do Windows 11, e o **Sair do WinDock** na ponta oposta |
+| Menu (nova janela, abrir local do arquivo, finalizar tarefa, fechar, fixar ou desafixar, renomear) | botão direito no ícone — o **Fechar** fica na ponta do cursor, como na barra do Windows 11, e o **Sair do WinDock** na ponta oposta |
 | Abrir a pasta do programa, com ele selecionado | botão direito > **Abrir local do arquivo** (apagado para apps da Store, cuja pasta o Windows fecha por permissão) |
 | Fixar um atalho específico (`.lnk`) | botão direito > **Adicionar atalho...** |
+| Dar outro nome a um fixado | botão direito > **Renomear...** — abre **Configurações > Dock > Nome de cada fixado** com o campo dele pronto para digitar |
 | Reordenar | arraste um ícone sobre o outro |
 | Abrir o 1º, 2º... ícone pelo teclado | `Alt+1` a `Alt+9` (desligável em **Configurações > Abrir pela posição com Alt+número**) |
 | Configurações | botão direito > **Configurações...** |
@@ -158,11 +159,18 @@ escura dos ícones desses programas. Os dois perfis do Chrome têm o mesmo logo 
 inicial do perfil, no canto. App que a dock não conhece fica com o ícone dele — e os da família
 (GRepos, GTerm, GTest, GConv, GSQL e os outros G*), que já são desenhados assim, ficam com o ícone
 deles sem o quadrado escuro em volta, como os desenhados, e com a moldura aparecendo só com o mouse
-em cima.
+em cima. Um site instalado como app pelo Chrome, quando o site não tem ícone próprio, ganha do Chrome
+a inicial num quadrado cinza; com os desenhados ligados, o quadrado fica preto e a inicial continua.
 
 Logo abaixo, **Desenho de cada fixado** lista os fixados com o desenho de cada um: o botão abre o
 desenho e a cor, como nas ferramentas da barra, e **Automático** volta ao da dock. Um fixado que
 está com o ícone do programa também pode ganhar um desenho ali.
+
+**Nome de cada fixado** (também em **Configurações > Dock**) dá a um fixado o nome que você quiser,
+o que aparece na dica do ícone e na busca. Serve para o fixado que ficou com um nome que ninguém
+reconhece, como a Loja aparecendo como "ApplicationFrameHost". Grava a cada tecla; apagar o nome
+volta ao que a dock achou sozinha. Com o app aberto numa janela só, a dica continua mostrando o
+título da janela, como antes.
 
 ![O menu de um ícone](img/menu-dock.png)
 

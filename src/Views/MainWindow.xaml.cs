@@ -298,6 +298,9 @@ public partial class MainWindow : Window
             case nameof(DockConfig.DrawnIconChoices):
                 _model?.DressAll();
                 break;
+            case nameof(DockConfig.Pinned):
+                _model?.ApplyNames();
+                break;
             case nameof(DockConfig.Taskbar):
                 PlaceDock();   // escondida ou não, a barra nativa muda onde a dock cabe
                 _taskbar.Apply(_config.Taskbar);
@@ -879,8 +882,11 @@ public partial class MainWindow : Window
             Item("Sair do WinDock", Close),
             new Separator(),
             Item(item.IsPinned ? "Desafixar da dock" : "Fixar na dock", () => _model.TogglePin(item)),
-            new Separator(),
         };
+
+        // o nome é do fixado: o campo dele, nas Configurações, chega pronto para digitar
+        if (item.IsPinned) linhas.Add(Item("Renomear...", () => OpenSettingsAt("fixados", item.Id)));
+        linhas.Add(new Separator());
 
         if (item.Windows.Count > 1)
         {
@@ -1002,7 +1008,7 @@ public partial class MainWindow : Window
         // o menu já usa ("Finalizar tarefa"), e repetir "à força" nos dois lugares (título e
         // botão) era barulho, não informação nova.
         var yes = ConfirmWindow.Ask(this,
-            $"Encerrar {item.Label}?",
+            $"Encerrar {item.Name}?",
             (many ? $"São {item.Windows.Count} janelas abertas. " : string.Empty) +
             "O programa é encerrado na hora, sem chance de salvar: o que estiver aberto e não " +
             "tiver sido gravado se perde.",
@@ -1043,7 +1049,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// As Configurações abertas e roladas até uma seção — o lápis do cartão de ferramentas. Com
-    /// <paramref name="item"/>, o campo daquele item já em foco (o lápis de um aparelho bluetooth).
+    /// <paramref name="item"/>, o campo daquele item já em foco (o lápis de um aparelho bluetooth,
+    /// o Renomear de um fixado).
     /// </summary>
     internal void OpenSettingsAt(string section, string? item = null)
     {

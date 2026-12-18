@@ -16,6 +16,9 @@ namespace WinDock.Services;
 /// traços não fica com franja escura, e os preenchimentos translúcidos dos desenhos (a cor do traço
 /// a 19%) continuam translúcidos. O contorno e a borda suavizada do quadrado saem pela geometria.</para>
 ///
+/// <para>A mesma leitura do quadrado serve ao <see cref="OnBlack"/>, que pinta de preto o quadrado
+/// cinza dos apps instalados pelo Chrome.</para>
+///
 /// <para>Só pixels, sem WPF: o <c>tests/IconFrameCheck</c> confere com ícones montados na hora.</para>
 /// </summary>
 internal static class IconFrame
@@ -35,6 +38,81 @@ internal static class IconFrame
     public static byte[]? Strip(byte[] bgra, int width, int height, double occupy, out int side)
     {
         side = 0;
+        if (Square(bgra, width, height) is not (var l, var t, var r, var b, var fundo)) return null;
+        if (Math.Max(fundo.R, Math.Max(fundo.G, fundo.B)) > 64) return null;   // fundo claro: não é a família
+
+        // ── tira o fundo, o contorno e a borda do quadrado ──
+        int bw = r - l + 1, bh = b - t + 1;
+        double s = Math.Max(bw, bh);
+        var saida = new byte[width * height * 4];
+        var raio = s * CornerRatio;
+        var contorno = Math.Max(1.0, s * OutlineRatio);
+        double cx = l + bw / 2.0, cy = t + bh / 2.0, hx = bw / 2.0, hy = bh / 2.0;
+
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var o = (y * width + x) * 4;
+                int a = bgra[o + 3];
+                if (a == 0) continue;
+
+                // distância até a borda do quadrado arredondado: negativa dentro dele
+                var qx = Math.Abs(x + 0.5 - cx) - (hx - raio);
+                var qy = Math.Abs(y + 0.5 - cy) - (hy - raio);
+                var dist = Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2))
+                           + Math.Min(Math.Max(qx, qy), 0) - raio;
+                if (dist > -(contorno + 1.0)) continue;
+
+                int pb = bgra[o], pg = bgra[o + 1], pr = bgra[o + 2];
+                var alfa = Math.Max(Fraction(pr, fundo.R), Math.Max(Fraction(pg, fundo.G), Fraction(pb, fundo.B)));
+                if (alfa < 0.06) continue;
+
+                saida[o] = Unmix(pb, fundo.B, alfa);
+                saida[o + 1] = Unmix(pg, fundo.G, alfa);
+                saida[o + 2] = Unmix(pr, fundo.R, alfa);
+                saida[o + 3] = (byte)Math.Round(a * alfa);
+            }
+
+        return Fit(saida, width, height, occupy, out side);
+    }
+
+    /// <summary>
+    /// O ícone de um app instalado pelo Chrome com o quadrado cinza do fundo em preto, e o desenho
+    /// de dentro como estava, em BGRA sem pré-multiplicação e do mesmo tamanho. Nulo quando o fundo
+    /// não é um quadrado arredondado de cinza liso: aí o ícone é do site, e fica como veio.
+    ///
+    /// <para>Pedido de 17/12/2026, com os ícones desenhados ligados: o Chrome dá ao site sem ícone
+    /// próprio a inicial branca num quadrado <c>#444444</c> (o "B" do BM Interno), que destoava dos
+    /// desenhados. A pessoa escolheu ficar com o ícone e trocar só o quadrado por preto.</para>
+    /// </summary>
+    public static byte[]? OnBlack(byte[] bgra, int width, int height)
+    {
+        if (Square(bgra, width, height) is not (_, _, _, _, var fundo)) return null;
+
+        // cinza: os três canais juntos, nem quase branco nem quase preto. Fundo colorido é a marca do site.
+        var (menor, maior) = (Math.Min(fundo.R, Math.Min(fundo.G, fundo.B)), Math.Max(fundo.R, Math.Max(fundo.G, fundo.B)));
+        if (maior - menor > 12 || menor < 32 || maior > 192) return null;
+
+        // cada pixel é o desenho misturado ao fundo: a parte do fundo sai, e no lugar dela fica o preto
+        var saida = (byte[])bgra.Clone();
+        for (var o = 0; o + 3 < saida.Length; o += 4)
+        {
+            if (saida[o + 3] == 0) continue;
+            int pb = bgra[o], pg = bgra[o + 1], pr = bgra[o + 2];
+            var fundoFica = 1 - Math.Max(Fraction(pr, fundo.R), Math.Max(Fraction(pg, fundo.G), Fraction(pb, fundo.B)));
+            saida[o] = (byte)Math.Clamp(Math.Round(pb - fundo.B * fundoFica), 0, 255);
+            saida[o + 1] = (byte)Math.Clamp(Math.Round(pg - fundo.G * fundoFica), 0, 255);
+            saida[o + 2] = (byte)Math.Clamp(Math.Round(pr - fundo.R * fundoFica), 0, 255);
+        }
+        return saida;
+    }
+
+    /// <summary>
+    /// O quadrado de canto arredondado cheio de uma cor só atrás do desenho: a caixa dele e a cor do
+    /// fundo. Nulo quando o ícone não é assim (desenho sem fundo, canto vivo, fundo de várias cores).
+    /// </summary>
+    private static (int L, int T, int R, int B, (int R, int G, int B) Fundo)? Square(byte[] bgra, int width, int height)
+    {
         if (bgra.Length < width * height * 4) return null;
 
         // ── a moldura: a caixa do que é opaco, quase quadrada, com os cantos arredondados ──
@@ -77,7 +155,6 @@ internal static class IconFrame
         var balde = amostras.GroupBy(c => (c.R >> 3, c.G >> 3, c.B >> 3)).OrderByDescending(g => g.Count()).First();
         var fundo = (R: (int)balde.Average(c => c.R), G: (int)balde.Average(c => c.G), B: (int)balde.Average(c => c.B));
 
-        if (Math.Max(fundo.R, Math.Max(fundo.G, fundo.B)) > 64) return null;   // fundo claro: não é a família
         if (amostras.Count(c => Near(c, fundo)) < amostras.Count / 2) return null;
 
         var noFundo = 0;
@@ -89,37 +166,7 @@ internal static class IconFrame
             }
         if (noFundo < bw * bh / 4) return null;   // o fundo tem de ser boa parte do quadrado
 
-        // ── tira o fundo, o contorno e a borda do quadrado ──
-        var saida = new byte[width * height * 4];
-        var raio = s * CornerRatio;
-        var contorno = Math.Max(1.0, s * OutlineRatio);
-        double cx = l + bw / 2.0, cy = t + bh / 2.0, hx = bw / 2.0, hy = bh / 2.0;
-
-        for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-            {
-                var o = (y * width + x) * 4;
-                int a = bgra[o + 3];
-                if (a == 0) continue;
-
-                // distância até a borda do quadrado arredondado: negativa dentro dele
-                var qx = Math.Abs(x + 0.5 - cx) - (hx - raio);
-                var qy = Math.Abs(y + 0.5 - cy) - (hy - raio);
-                var dist = Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2))
-                           + Math.Min(Math.Max(qx, qy), 0) - raio;
-                if (dist > -(contorno + 1.0)) continue;
-
-                int pb = bgra[o], pg = bgra[o + 1], pr = bgra[o + 2];
-                var alfa = Math.Max(Fraction(pr, fundo.R), Math.Max(Fraction(pg, fundo.G), Fraction(pb, fundo.B)));
-                if (alfa < 0.06) continue;
-
-                saida[o] = Unmix(pb, fundo.B, alfa);
-                saida[o + 1] = Unmix(pg, fundo.G, alfa);
-                saida[o + 2] = Unmix(pr, fundo.R, alfa);
-                saida[o + 3] = (byte)Math.Round(a * alfa);
-            }
-
-        return Fit(saida, width, height, occupy, out side);
+        return (l, t, r, b, fundo);
 
         void Sample(int x, int y)
         {

@@ -84,7 +84,7 @@ public sealed class Launcher
         // 1. o que ja esta na dock (fixado ou aberto)
         foreach (var item in _model.Items)
         {
-            var score = Match(Text.Normalize(item.Label), needle);
+            var score = Match(Text.Normalize(item.Name), needle);
             if (score <= 0) continue;
             var entry = Pinned(item);
             entry.Score = score + 400;     // vale mais que um app so instalado
@@ -234,7 +234,7 @@ public sealed class Launcher
 
     private LauncherEntry Pinned(Models.DockItem item) => new()
     {
-        Name = item.Label,
+        Name = item.Name,
         Detail = item.HasWindows ? "Na dock — aberto" : "Na dock",
         Icon = item.Icon,
         Run = () => _model.Activate(item)

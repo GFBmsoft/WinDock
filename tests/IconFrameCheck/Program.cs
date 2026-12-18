@@ -129,6 +129,40 @@ for (var y = 20; y < 46; y++)
     for (var x = 20; x < 46; x++) Set(vazia, x, y, (0x1B, 0x1F, 0x2A), 255);
 Check("moldura sem desenho nenhum dentro: deixa como está", IconFrame.Strip(vazia, N, N, Ocupa, out _) is null);
 
+// ══ o quadrado cinza dos apps do Chrome vira preto (17/12/2026) ═════════════════════════════
+Console.WriteLine("── app do Chrome: quadrado cinza em preto ──");
+
+var cinza = (0x44, 0x44, 0x44);   // o SK_ColorDKGRAY que o Chrome põe atrás da inicial
+var chrome = Moldura(cinza, cinza);
+Check("o quadrado cinza do Chrome não é a moldura da família", IconFrame.Strip(chrome, N, N, Ocupa, out _) is null);
+
+var preto = IconFrame.OnBlack(chrome, N, N);
+Check("acha o quadrado cinza", preto is not null);
+if (preto is not null)
+{
+    Check("o tamanho não muda", preto.Length == chrome.Length);
+    var fundoPreto = Get(preto, N, 8, 32);
+    Check("o fundo ficou preto e opaco", fundoPreto == (0, 0, 0, 255), fundoPreto.ToString());
+    var meio = Get(preto, N, 32, 32);
+    Check("o desenho continua branco e opaco", meio == (255, 255, 255, 255), meio.ToString());
+    var canto = Get(preto, N, 0, 0);
+    Check("o canto continua transparente", canto.A == 0, canto.ToString());
+    var suave = Get(preto, N, 40, 30);
+    Check("a borda suavizada vira branco a meio caminho do preto",
+          Math.Abs(suave.R - 128) <= 3 && suave.R == suave.G && suave.G == suave.B && suave.A == 255, suave.ToString());
+    var faixa = Get(preto, N, 30, 44);
+    var esperada = Mix((0xF0, 0x88, 0x3E), (0, 0, 0), 48 / 255.0);
+    Check("o preenchimento translúcido fica o mesmo, sobre o preto",
+          Math.Abs(faixa.R - esperada.R) <= 2 && Math.Abs(faixa.G - esperada.G) <= 2 && Math.Abs(faixa.B - esperada.B) <= 2,
+          $"{faixa} (esperado {esperada})");
+}
+
+Check("fundo colorido é a marca do site: fica", IconFrame.OnBlack(Moldura((0x00, 0x78, 0xD7), (0x00, 0x78, 0xD7)), N, N) is null);
+Check("fundo branco fica", IconFrame.OnBlack(Moldura((0xFF, 0xFF, 0xFF), (0xFF, 0xFF, 0xFF)), N, N) is null);
+Check("a moldura escura da família não é o cinza do Chrome",
+      IconFrame.OnBlack(Moldura((0x1B, 0x1F, 0x2A), (0x2A, 0x30, 0x3D)), N, N) is null);
+Check("cinza de canto vivo fica", IconFrame.OnBlack(Moldura(cinza, cinza, cantoVivo: true), N, N) is null);
+
 Console.WriteLine();
 Console.WriteLine(falhas == 0 ? "tudo certo" : $"{falhas} falha(s)");
 return falhas == 0 ? 0 : 1;

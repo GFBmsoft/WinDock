@@ -49,6 +49,7 @@ public partial class SettingsWindow : Window
         foreach (var s in _config.NotificationSources) TrackSource(s);
         DrawnIconsList.ItemsSource = _drawings;
         LoadDrawnIcons();
+        LoadPinnedNames();
         ExcludedAppsList.ItemsSource = _excludedApps;
 
         FloatingSizesList.ItemsSource = _floatingSizes;
@@ -81,6 +82,7 @@ public partial class SettingsWindow : Window
 
         // os fixados também mudam com a janela aberta: arrastar ou fixar na dock refaz a lista deles
         Activated += (_, _) => LoadDrawnIcons();
+        Activated += (_, _) => LoadPinnedNames();
 
         // marcar aquele interruptor la embaixo faz o WPF rolar ate ele; o painel tem que
         // abrir no comeco, e nao no meio da lista
@@ -178,7 +180,7 @@ public partial class SettingsWindow : Window
         {
             var d = _config.DrawnIconChoices.FirstOrDefault(c => string.Equals(c.Key, p.Id, StringComparison.OrdinalIgnoreCase))
                     ?? new DrawnIconChoice { Key = p.Id };
-            d.Name = p.Label.Length > 0 ? p.Label : System.IO.Path.GetFileNameWithoutExtension(p.Path);
+            d.Name = p.Name.Length > 0 ? p.Name : AutoName(p);
             d.PropertyChanged += OnDrawingChanged;
             _drawings.Add(d);
         }
@@ -196,6 +198,60 @@ public partial class SettingsWindow : Window
 
         _config.Save();
         _config.NotifyDrawnIconChoicesChanged();
+    }
+
+    // ── nomes dos fixados ────────────────────────────────────
+
+    /// <summary>O nome que a dock dá sozinha a um fixado, quando ninguém deu outro.</summary>
+    private static string AutoName(PinnedApp p) =>
+        p.Label.Length > 0 ? p.Label : System.IO.Path.GetFileNameWithoutExtension(p.Path);
+
+    /// <summary>
+    /// Uma linha da lista "Nome de cada fixado", no molde do <see cref="BluetoothNameRow"/>: gravado
+    /// a cada tecla, e apagar o texto volta ao nome automático. O fixado é achado pelo id a cada
+    /// tecla, e não guardado: a dock refaz a lista <see cref="DockConfig.Pinned"/> a cada arraste.
+    /// </summary>
+    private sealed class PinnedNameRow(DockConfig config, PinnedApp pin) : System.ComponentModel.INotifyPropertyChanged
+    {
+        public string Id { get; } = pin.Id;
+
+        /// <summary>O nome automático, por onde a pessoa acha o fixado (com o ícone ao lado).</summary>
+        public string Auto { get; } = AutoName(pin);
+
+        public System.Windows.Media.ImageSource? Icon { get; } = IconService.ForApp(pin.Id, pin.Path);
+
+        private string _name = pin.Name;
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                if (_name == value) return;
+                _name = value;
+
+                if (config.Pinned.FirstOrDefault(p => string.Equals(p.Id, Id, StringComparison.OrdinalIgnoreCase)) is { } atual)
+                {
+                    atual.Name = value.Trim();
+                    config.Save();
+                    config.NotifyPinnedChanged();
+                }
+                PropertyChanged?.Invoke(this, new(nameof(Name)));
+            }
+        }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    /// <summary>
+    /// Um campo por fixado, na ordem da dock. Só refaz quando os fixados mudaram: a janela chama
+    /// isto a cada vez que volta à frente, e refazer à toa tiraria o foco de quem está digitando.
+    /// </summary>
+    private void LoadPinnedNames()
+    {
+        if (PinnedNamesList.ItemsSource is List<PinnedNameRow> atuais &&
+            atuais.Select(r => r.Id).SequenceEqual(_config.Pinned.Select(p => p.Id))) return;
+
+        PinnedNamesList.ItemsSource = _config.Pinned.Select(p => new PinnedNameRow(_config, p)).ToList();
     }
 
     // ── origens de notificação ───────────────────────────────
@@ -411,27 +467,29 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// Rola até uma seção — as que os lápis dos cartões da barra abrem. Com <paramref name="item"/>,
-    /// põe o foco no campo daquele item: o lápis de um aparelho bluetooth chega com o campo dele
-    /// pronto para digitar.
+    /// Rola até uma seção — as que os lápis dos cartões da barra e o Renomear da dock abrem. Com
+    /// <paramref name="item"/>, põe o foco no campo daquele item: o lápis de um aparelho bluetooth
+    /// chega com o campo dele pronto para digitar.
     /// </summary>
     internal void ShowSection(string section, string? item = null)
     {
         // a lista dos aparelhos é relida: a janela pode estar aberta desde antes de o aparelho
         // ser pareado, e aí o lápis dele chegaria a um cartão sem a linha dele
         if (section == "bluetooth") LoadBluetoothNames();
+        if (section == "fixados") LoadPinnedNames();
 
         FrameworkElement? cartao = section switch
         {
             "ferramentas" => ToolsCard,
             "locais" => PlacesCard,
             "bluetooth" => BluetoothNamesCard,
+            "fixados" => PinnedNamesCard,
             _ => null
         };
         if (cartao is null) return;
 
         // a página primeiro: com ela escondida o cartão não tem onde aparecer
-        SelectPage(PageItems);
+        SelectPage(section == "fixados" ? PageDock : PageItems);
 
         // depois do layout: na janela recém-criada o cartão ainda não tem posição para rolar até ela
         Dispatcher.BeginInvoke(() =>

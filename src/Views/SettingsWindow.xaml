@@ -416,6 +416,44 @@
           </StackPanel>
         </Border>
 
+        <!-- Nomes dos fixados, no molde dos "Nomes dos aparelhos Bluetooth": ícone e nome automático à
+             esquerda, o nome dado à direita, gravado a cada tecla. O "Renomear..." do menu do ícone
+             abre aqui com o campo dele em foco. -->
+        <Border x:Name="PinnedNamesCard" Style="{StaticResource FluentCardBorderStyle}">
+          <StackPanel>
+            <TextBlock Text="Nome de cada fixado" Style="{StaticResource FluentTitle}" />
+            <TextBlock Text="O nome que aparece na dica do ícone e na busca. Vazio, vale o que a dock achou sozinha (o do atalho ou o do programa); apagar o nome volta a ele."
+                       Style="{StaticResource FluentCaption}" TextWrapping="Wrap" />
+
+            <ItemsControl x:Name="PinnedNamesList" Margin="0,12,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+
+                    <TextBlock Grid.Column="1" Text="{Binding Auto}" VerticalAlignment="Center"
+                               Margin="10,0,0,0" Width="150" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource FluentText}" FontSize="12"
+                               ToolTip="{Binding Auto}" />
+
+                    <TextBox Grid.Column="2" Style="{StaticResource FluentTextBox}" Margin="10,0,0,0"
+                             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding Id}" VerticalAlignment="Center"
+                             AutomationProperties.Name="{Binding Auto, StringFormat='Nome de {0}'}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Comportamento" Style="{StaticResource FluentSection}" />
 
         <Border Style="{StaticResource FluentCardBorderStyle}">

@@ -573,6 +573,14 @@ public sealed class PinnedApp
     public string Args { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
 
+    /// <summary>
+    /// O nome que a pessoa deu ao fixado (Configurações › Dock), que vence o <see cref="Label"/>;
+    /// vazio, vale ele. Separado porque o automático continua sendo refeito (atalho achado, perfil
+    /// do Chrome), e apagar o nome dado volta a ele. Pedido de 17/12/2026: a Loja fixada aparecia
+    /// como "ApplicationFrameHost".
+    /// </summary>
+    public string Name { get; set; } = string.Empty;
+
     /// <summary>Imagem sobreposta ao icone (foto do perfil), quando houver.</summary>
     public string Overlay { get; set; } = string.Empty;
 }
@@ -1315,6 +1323,10 @@ public sealed class DockConfig : INotifyPropertyChanged
 
     /// <summary>Apps fixados, na ordem em que aparecem.</summary>
     public List<PinnedApp> Pinned { get; set; } = new();
+
+    /// <summary>As Configurações mudaram o nome de um fixado: a dock passa para o botão.</summary>
+    public void NotifyPinnedChanged() =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Pinned)));
 
     private bool _drawnIcons;
     /// <summary>
