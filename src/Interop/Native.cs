@@ -244,6 +244,98 @@ internal static class Native
         public nint lParam;
     }
 
+    /// <summary>
+    /// O <see cref="SHAppBarMessage"/> mandado direto à barra do Windows: é por ele que a dock pede
+    /// as faixas dela.
+    ///
+    /// O de verdade manda à primeira janela <c>Shell_TrayWnd</c>, que com a bandeja direta é a da
+    /// própria dock (<c>TrayHost</c>), e deixa a resposta num bloco de memória feito para ela. O
+    /// explorer, que não é administrador, não tem licença para abrir a dock e escrever no bloco: a
+    /// faixa pedida nunca era reservada, e as janelas iam por baixo da dock (18/12/2026). Aqui o bloco
+    /// é feito para o explorer, como o shell32 faz quando a primeira janela é a dele.
+    /// </summary>
+    public static nuint AppBarMessage(uint message, ref APPBARDATA data)
+    {
+        var barra = Taskbar();
+        if (barra == 0) return 0;
+        GetWindowThreadProcessId(barra, out var explorer);
+
+        var pedido = new APPBARMESSAGE
+        {
+            abd = new APPBARDATA3264
+            {
+                cbSize = Marshal.SizeOf<APPBARDATA3264>(), hWnd = (uint)data.hWnd, uCallbackMessage = data.uCallbackMessage,
+                uEdge = data.uEdge, rc = data.rc, lParam = data.lParam
+            },
+            dwMessage = message,
+            dwProcessId = explorer
+        };
+
+        // só estas três trazem resposta
+        nint bloco = 0;
+        if (message is ABM_QUERYPOS or ABM_SETPOS or ABM_GETTASKBARPOS)
+        {
+            bloco = SHAllocShared(ref pedido.abd, pedido.abd.cbSize, explorer);
+            if (bloco == 0) return 0;
+            pedido.hSharedMemory = bloco;
+        }
+
+        var tamanho = Marshal.SizeOf<COPYDATASTRUCT>();
+        var copia = Marshal.AllocHGlobal(tamanho + Marshal.SizeOf<APPBARMESSAGE>());
+        try
+        {
+            Marshal.StructureToPtr(pedido, copia + tamanho, false);
+            Marshal.StructureToPtr(new COPYDATASTRUCT { cbData = Marshal.SizeOf<APPBARMESSAGE>(), lpData = copia + tamanho }, copia, false);
+
+            if (SendMessageTimeout(barra, WM_COPYDATA, data.hWnd, copia, SMTO_ABORTIFHUNG, 5_000, out var resposta) == 0) return 0;
+
+            var volta = bloco == 0 ? 0 : SHLockShared(bloco, explorer);
+            if (volta != 0)
+            {
+                var abd = Marshal.PtrToStructure<APPBARDATA3264>(volta);
+                data.rc = abd.rc;
+                if (message == ABM_GETTASKBARPOS) data.uEdge = abd.uEdge;
+                SHUnlockShared(volta);
+            }
+            return (nuint)resposta;
+        }
+        finally
+        {
+            if (bloco != 0) SHFreeShared(bloco, explorer);
+            Marshal.FreeHGlobal(copia);
+        }
+    }
+
+    /// <summary>O <see cref="APPBARDATA"/> como viaja até o explorer: identificadores de 32 bits.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct APPBARDATA3264
+    {
+        public int cbSize;
+        public uint hWnd, uCallbackMessage, uEdge;
+        public RECT rc;
+        public long lParam;
+    }
+
+    /// <summary>O pedido inteiro: os dados, a ação e o bloco em que a resposta volta, com o processo em que ele vale.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct APPBARMESSAGE
+    {
+        public APPBARDATA3264 abd;
+        public uint dwMessage;
+        public long hSharedMemory;
+        public uint dwProcessId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct COPYDATASTRUCT { public nint dwData; public int cbData; public nint lpData; }
+
+    private const uint WM_COPYDATA = 0x004A, ABM_GETTASKBARPOS = 0x05;
+
+    [DllImport("shlwapi.dll", EntryPoint = "#7")] private static extern nint SHAllocShared(ref APPBARDATA3264 dados, int tamanho, uint processo);
+    [DllImport("shlwapi.dll", EntryPoint = "#8")] private static extern nint SHLockShared(nint bloco, uint processo);
+    [DllImport("shlwapi.dll", EntryPoint = "#9")] private static extern bool SHUnlockShared(nint vista);
+    [DllImport("shlwapi.dll", EntryPoint = "#10")] private static extern bool SHFreeShared(nint bloco, uint processo);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
     {

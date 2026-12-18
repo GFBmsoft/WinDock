@@ -91,7 +91,7 @@ public sealed class AppBar : IDisposable
             hWnd = _hWnd,
             uCallbackMessage = _callbackMessage
         };
-        SHAppBarMessage(ABM_NEW, ref data);
+        AppBarMessage(ABM_NEW, ref data);
         _registered = true;
         _holding = false;   // registro novo: o shell ainda não tem faixa nenhuma nossa
     }
@@ -113,7 +113,7 @@ public sealed class AppBar : IDisposable
     private void Release()
     {
         var data = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>(), hWnd = _hWnd };
-        SHAppBarMessage(ABM_REMOVE, ref data);
+        AppBarMessage(ABM_REMOVE, ref data);
         New();
     }
 
@@ -149,7 +149,7 @@ public sealed class AppBar : IDisposable
         {
             // ABM_QUERYPOS: as AppBars ja registradas podem empurrar a nossa. Quem ignora
             // (a barra de cima, quando a do Windows esta escondida) pula a pergunta.
-            if (!IgnoreOtherBars) SHAppBarMessage(ABM_QUERYPOS, ref data);
+            if (!IgnoreOtherBars) AppBarMessage(ABM_QUERYPOS, ref data);
             Snap(ref data.rc);
 
             // com a barra do Windows escondida, só o empurrão dela é desfeito: a pergunta acima
@@ -160,7 +160,7 @@ public sealed class AppBar : IDisposable
                                                               Edge, Thickness, TopReserve?.Invoke() ?? 0);
             var pedido = data.rc;
 
-            SHAppBarMessage(ABM_SETPOS, ref data);
+            AppBarMessage(ABM_SETPOS, ref data);
             _holding = true;
             Services.Log.Trace($"'{_window.Title}' pediu a faixa ({pedido.Left},{pedido.Top})-({pedido.Right},{pedido.Bottom}) ao shell");
             Snap(ref data.rc);   // o shell tambem mexe no retangulo aqui
@@ -263,7 +263,7 @@ public sealed class AppBar : IDisposable
     {
         if (!_registered) return;
         var data = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>(), hWnd = _hWnd };
-        SHAppBarMessage(ABM_REMOVE, ref data);
+        AppBarMessage(ABM_REMOVE, ref data);
         _registered = false;
     }
 }

@@ -2,8 +2,9 @@
 
   <!--
     Confere a bandeja que recebe os ícones direto dos programas (TrayHost): o ícone chegando e
-    seguindo inteiro para o Windows, a resposta dele voltando ao programa, os cliques, e a janela
-    sem atrapalhar quem procura a barra do Windows.
+    seguindo inteiro para o Windows, a resposta dele voltando ao programa, os cliques, a janela
+    sem atrapalhar quem procura a barra do Windows, e a faixa das AppBars (a da dock e a dos
+    programas) com a resposta do shell voltando, com a dock de administrador e o shell comum.
 
     Nada disto encosta na bandeja de verdade: tudo roda numa área de trabalho oculta, com um
     "explorer" de mentira (outro processo, com a Shell_TrayWnd dele) e programas de mentira. Por isso

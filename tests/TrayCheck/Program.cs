@@ -58,7 +58,7 @@ internal static class Program
 
     private static void Teste()
     {
-        using var shell = Abre("shell");
+        using var shell = AbreShell();
         Check("o explorer de mentira subiu", Espera(() => FindWindow("Shell_TrayWnd", null) != 0, 10_000));
         var doShell = FindWindow("Shell_TrayWnd", null);
 
@@ -81,6 +81,7 @@ internal static class Program
 
         // ── repasse ──
         Check("a resposta do shell volta a quem perguntou (AppBar)", Pede(ctl, App.AppBar) == 42);
+        Check("a dock pede a faixa e ouve a resposta do shell", PedeFaixa(daDock: true) == 992, $"topo {PedeFaixa(daDock: true)}");
         Check("mudar a dica", Pede(ctl, App.MudarDica) == 1 && TrayHost.Read()[0].Label == "dica nova", Nomes());
         Check("a mudança chegou ao shell", Pede(doShell, Shell.TamanhoDaDica) == "dica nova".Length);
         Check("esconder", Pede(ctl, App.Esconder) == 1 && TrayHost.Read().Count == 4, Nomes());
@@ -136,6 +137,16 @@ internal static class Program
             using var comum = AbreComum("app comum");
             Check("programa comum: os ícones chegam", Espera(() => TrayHost.Read().Count == 10, 15_000), Nomes());
             Check("programa comum: chegam ao shell também", Pede(doShell, Shell.Contar) == 10);
+            var faixa = Pede(FindWindow(null, "app comum"), App.Faixa);
+            Check("programa comum: pede a faixa e ouve a resposta do shell", faixa == 992, $"topo {faixa}");
+
+            // um pedido de AppBar apontando uma memória da dock que não é bloco de resposta: abrir
+            // um bloco assim derruba o processo, e a dock não abre o que vem de fora
+            var secao = CreateFileMapping(-1, 0, 0x04, 0, 64, null);
+            var vista = MapViewOfFile(secao, 0xF001F, 0, 0, 64);
+            Marshal.WriteInt32(vista, 20, 1000);
+            SendMessageTimeout(ctl, App.Forjar, secao, Environment.ProcessId, 0, 8_000, out _);
+            Check("pedido de AppBar forjado não mexe na memória da dock", Marshal.ReadInt32(vista, 20) == 1000);
             comum.Kill();
             comum.WaitForExit();
             Check("programa encerrado à força some da lista", Espera(() => TrayHost.Read().Count == 5, 2_000), Nomes());
@@ -147,7 +158,7 @@ internal static class Program
         shell.WaitForExit();
         Check("sem shell, a janela da dock sai do lugar dele", Espera(() => FindWindow("Shell_TrayWnd", null) == 0, 1_000));
         Check("e o programa ouve 'não' e pode tentar de novo", Pede(ctl, App.MudarDica) == 0);
-        using var outro = Abre("shell");
+        using var outro = AbreShell();
         Check("o shell novo é achado", Espera(() => Taskbar() != 0, 10_000));
         Check("a dock volta à frente dele", Espera(() => FindWindow("Shell_TrayWnd", null) != Taskbar(), 2_000));
         Check("e ele recebe os ícones", Espera(() => Pede(Taskbar(), Shell.Contar) == 5, 5_000), $"{Pede(Taskbar(), Shell.Contar)}");
@@ -169,6 +180,18 @@ internal static class Program
 
     private static nint Pede(nint janela, uint pedido) =>
         SendMessageTimeout(janela, pedido, 0, 0, 0, 8_000, out var r) != 0 ? r : -1;
+
+    /// <summary>
+    /// Pergunta ao shell onde cabe uma faixa embaixo e devolve o topo respondido: pelo caminho da dock
+    /// (direto ao explorer) ou pelo de qualquer programa (o shell32, que acha a janela da dock na frente).
+    /// </summary>
+    private static int PedeFaixa(bool daDock)
+    {
+        var d = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>(), uEdge = 3, rc = new RECT { Left = 0, Top = 1000, Right = 900, Bottom = 1040 } };
+        if (daDock) AppBarMessage(ABM_QUERYPOS, ref d);
+        else SHAppBarMessage(ABM_QUERYPOS, ref d);
+        return d.rc.Top;
+    }
 
     private static bool Espera(Func<bool> pronto, int ms)
     {
@@ -206,7 +229,7 @@ internal static class Program
                 case 0x4A:
                     var tipo = Marshal.ReadIntPtr(l);
                     var dados = Marshal.ReadIntPtr(l, 16);
-                    if (tipo == 0) return 42;
+                    if (tipo == 0) return Marshal.ReadInt32(l, 8) == 64 ? Faixa(dados) : 42;
                     var chave = ((uint)Marshal.ReadInt32(dados, 12), (uint)Marshal.ReadInt32(dados, 16));
                     switch (Marshal.ReadInt32(dados, 4))
                     {
@@ -220,6 +243,18 @@ internal static class Program
             }
             return DefWindowProc(h, m, w, l);
         }
+
+        // Como o explorer: abre o bloco de memória do pedido pelo processo que o pedido diz ser o
+        // dono e escreve a resposta nele (a faixa empurrada 8 px para cima). Sem abrir, não responde.
+        private static nint Faixa(nint dados)
+        {
+            var bloco = SHLockShared((nint)Marshal.ReadInt64(dados, 48), (uint)Marshal.ReadInt32(dados, 56));
+            if (bloco == 0) return 0;
+            Marshal.WriteInt32(bloco, 20, Marshal.ReadInt32(bloco, 20) - 8);
+            Marshal.WriteInt32(bloco, 28, Marshal.ReadInt32(bloco, 28) - 8);
+            SHUnlockShared(bloco);
+            return 1;
+        }
     }
 
     // ── os programas de mentira ──
@@ -227,7 +262,7 @@ internal static class Program
     private sealed class App : Form
     {
         internal const int Respostas = 0x8001, AppBar = 0x8002, MudarDica = 0x8003, Esconder = 0x8004, Mostrar = 0x8005,
-                           Lugar = 0x8006, FecharMenu = 0x8007, Tirar = 0x8009;
+                           Lugar = 0x8006, FecharMenu = 0x8007, Tirar = 0x8009, Faixa = 0x800A, Forjar = 0x800B;
         private const int Retorno = 0x2422;   // a do TRzTrayIcon
         private static readonly int TaskbarCreated = (int)RegisterWindowMessage("TaskbarCreated");
 
@@ -269,13 +304,15 @@ internal static class Program
             switch (m.Msg)
             {
                 case Respostas: m.Result = _respostas; return;
-                case AppBar: m.Result = Copia(); return;
+                case AppBar: m.Result = Copia(new byte[8]); return;
+                case Forjar: m.Result = Copia(Forjado(m.WParam, (int)m.LParam)); return;
                 case MudarDica: m.Result = Icone(1, 0, 4, "dica nova") ? 1 : 0; return;
                 case Esconder: m.Result = Icone(1, 3, 8, "", 1) ? 1 : 0; return;
                 case Mostrar: m.Result = Icone(1, 3, 8) ? 1 : 0; return;
                 case Lugar: m.Result = _lugar; return;
                 case FecharMenu: EndMenu(); return;
                 case Tirar: m.Result = Icone(2, 4, 0) ? 1 : 0; return;
+                case Faixa: m.Result = PedeFaixa(daDock: false); return;
 
                 case Retorno when evento == 0x201: _telas[0].Show(); return;
                 case Retorno + 1 when evento == 0x203: _telas[1].Show(); return;
@@ -290,9 +327,21 @@ internal static class Program
             base.WndProc(ref m);
         }
 
-        private nint Copia()
+        /// <summary>Um pedido de AppBar com o formato do shell32, apontando um bloco que não é a cópia dele.</summary>
+        private static byte[] Forjado(nint bloco, int dono)
         {
-            var c = new COPYDATASTRUCT { cbData = 8, lpData = Marshal.AllocHGlobal(8) };
+            var dados = new byte[64];
+            BitConverter.GetBytes(40).CopyTo(dados, 0);
+            BitConverter.GetBytes(2).CopyTo(dados, 40);   // ABM_QUERYPOS
+            BitConverter.GetBytes((long)bloco).CopyTo(dados, 48);
+            BitConverter.GetBytes(dono).CopyTo(dados, 56);
+            return dados;
+        }
+
+        private nint Copia(byte[] dados)
+        {
+            var c = new COPYDATASTRUCT { cbData = dados.Length, lpData = Marshal.AllocHGlobal(dados.Length) };
+            Marshal.Copy(dados, 0, c.lpData, dados.Length);
             var p = Marshal.AllocHGlobal(Marshal.SizeOf(c));
             Marshal.StructureToPtr(c, p, false);
             return SendMessageTimeout(FindWindow("Shell_TrayWnd", null), 0x4A, Handle, p, 0, 5_000, out var r) != 0 ? r : -1;
@@ -311,6 +360,9 @@ internal static class Program
             throw new InvalidOperationException($"'{papel}' não abriu ({Marshal.GetLastWin32Error()})");
         return Process.GetProcessById(pi.dwProcessId);
     }
+
+    /// <summary>O explorer de mentira com a permissão do de verdade: comum, quando a dock é de administrador.</summary>
+    private static Process AbreShell() => Environment.IsPrivilegedProcess ? AbreComum("shell") : Abre("shell");
 
     /// <summary>Com a permissão do explorer, que é a de um programa comum.</summary>
     private static Process AbreComum(string papel)
@@ -356,6 +408,10 @@ internal static class Program
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint CreateDesktop(string nome, nint a, nint b, int flags, uint acesso, ref SECURITY_ATTRIBUTES sa);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint GetProp(nint h, string nome);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetProp(nint h, string nome, nint valor);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateFileMapping(nint arquivo, nint sa, uint protecao, uint alto, uint baixo, string? nome);
+    [DllImport("kernel32.dll")] private static extern nint MapViewOfFile(nint secao, uint acesso, uint alto, uint baixo, nint tamanho);
+    [DllImport("shlwapi.dll", EntryPoint = "#8")] private static extern nint SHLockShared(nint bloco, uint dono);
+    [DllImport("shlwapi.dll", EntryPoint = "#9")] private static extern bool SHUnlockShared(nint vista);
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool AppendMenu(nint menu, uint flags, nint id, string texto);
     [DllImport("user32.dll")] private static extern bool TrackPopupMenu(nint menu, uint flags, int x, int y, int r, nint h, nint rc);

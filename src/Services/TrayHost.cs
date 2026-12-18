@@ -202,6 +202,9 @@ internal static class TrayHost
 
         if (!InSendMessage()) { PostMessage(real, msg, wParam, lParam); return 0; }
 
+        // O bloco de memória de quem pergunta como AppBar vai como veio, sem ser aberto aqui: um bloco
+        // forjado derruba quem o abre. Por isso a dock manda as dela direto (Native.AppBarMessage).
+        // atalho: AppBar de outro programa de administrador fica sem resposta; evoluir quando um fizer falta
         respondeu = SendMessageTimeout(real, msg, wParam, lParam, SMTO_ABORTIFHUNG, ForwardWait, out var resposta) != 0;
         return respondeu ? (nint)resposta : 0;
     }
